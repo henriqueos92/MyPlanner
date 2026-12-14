@@ -1,0 +1,61 @@
+import type { ComponentType } from 'react'
+import { createBrowserRouter } from 'react-router'
+import { RedirectIfAuthenticated, RequireAuth } from '@/modules/auth/guards'
+import { LoginPage } from '@/modules/auth/pages/LoginPage'
+import { AppLayout } from './layouts/AppLayout'
+import { AuthLayout } from './layouts/AuthLayout'
+
+/** Rotas carregadas sob demanda (code splitting por página). */
+const page = <T,>(load: () => Promise<T>, pick: (m: T) => ComponentType) => ({
+  lazy: async () => ({ Component: pick(await load()) }),
+})
+
+export const router = createBrowserRouter([
+  {
+    element: (
+      <RedirectIfAuthenticated>
+        <AuthLayout />
+      </RedirectIfAuthenticated>
+    ),
+    children: [
+      { path: '/entrar', element: <LoginPage /> },
+      { path: '/cadastro', ...page(() => import('@/modules/auth/pages/SignupPage'), (m) => m.SignupPage) },
+      {
+        path: '/recuperar-senha',
+        ...page(() => import('@/modules/auth/pages/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
+      },
+    ],
+  },
+  {
+    element: <AuthLayout />,
+    children: [
+      {
+        path: '/redefinir-senha',
+        ...page(() => import('@/modules/auth/pages/ResetPasswordPage'), (m) => m.ResetPasswordPage),
+      },
+    ],
+  },
+  {
+    element: (
+      <RequireAuth>
+        <AppLayout />
+      </RequireAuth>
+    ),
+    children: [
+      { path: '/', ...page(() => import('@/modules/dashboard/DashboardPage'), (m) => m.DashboardPage) },
+      { path: '/agenda', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.AgendaComingSoon) },
+      { path: '/tarefas', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.TasksComingSoon) },
+      { path: '/lembretes', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.RemindersComingSoon) },
+      { path: '/cadernos', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.NotebooksComingSoon) },
+      { path: '/projetos', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.ProjectsComingSoon) },
+      { path: '/workspaces', ...page(() => import('@/modules/workspaces/WorkspacesPage'), (m) => m.WorkspacesPage) },
+      {
+        path: '/workspaces/:id',
+        ...page(() => import('@/modules/workspaces/WorkspaceDetailPage'), (m) => m.WorkspaceDetailPage),
+      },
+      { path: '/convite/:token', ...page(() => import('@/modules/workspaces/InvitationPage'), (m) => m.InvitationPage) },
+      { path: '/configuracoes', ...page(() => import('@/modules/settings/SettingsPage'), (m) => m.SettingsPage) },
+      { path: '*', ...page(() => import('@/modules/shared/NotFoundPage'), (m) => m.NotFoundPage) },
+    ],
+  },
+])

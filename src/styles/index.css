@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   My Planner — Calm & Neutral | Sage Edition
+   Tokens centralizados. Componentes usam apenas as variáveis abaixo.
+   ========================================================================== */
+:root {
+  --background: #f7f6f2;
+  --surface: #ffffff;
+  --surface-secondary: #eae7df;
+
+  --primary: #536b5b;
+  --primary-soft: #a3b5a5;
+  --primary-foreground: #ffffff;
+  --accent: #d6c5aa;
+
+  --text-primary: #343a35;
+  /* #85877F tem contraste 3,6:1 sobre o fundo; usamos um tom levemente mais
+     escuro para texto pequeno (WCAG AA ≥ 4,5:1), mantendo o original para
+     elementos não textuais. */
+  --text-secondary: #6b6d66;
+  --text-tertiary: #85877f;
+
+  --border: #e5e2da;
+  --ring: #536b5b;
+
+  --success: #64866b;
+  --warning: #c69b58;
+  --danger: #bd716b;
+  --danger-strong: #a4554f;
+  --info: #7d9eaf;
+
+  --dusty-rose: #d9c5c0;
+  --misty-blue: #bbc9d2;
+  --oat-beige: #d7cbaf;
+  --olive-mist: #b9c5a6;
+  --lavender: #c8c1d8;
+  --soft-terracotta: #e4c6a5;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+
+  --shadow-soft: 0 1px 2px rgb(52 58 53 / 0.04), 0 4px 16px rgb(52 58 53 / 0.05);
+  --shadow-pop: 0 8px 32px rgb(52 58 53 / 0.12);
+
+  color-scheme: light;
+}
+
+.dark {
+  --background: #222923;
+  --surface: #2b342d;
+  --surface-secondary: #303a33;
+
+  --primary: #a3b5a5;
+  --primary-soft: #536b5b;
+  --primary-foreground: #1c221d;
+  --accent: #b9a98f;
+
+  --text-primary: #e8e9e2;
+  --text-secondary: #adb5ab;
+  --text-tertiary: #8d968b;
+
+  --border: #414b42;
+  --ring: #a3b5a5;
+
+  --success: #91b497;
+  --warning: #d4b477;
+  --danger: #d28b83;
+  --danger-strong: #d28b83;
+  --info: #9bb8c7;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 16px rgb(0 0 0 / 0.18);
+  --shadow-pop: 0 8px 32px rgb(0 0 0 / 0.35);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-fg: var(--text-primary);
+  --color-fg-muted: var(--text-secondary);
+  --color-fg-subtle: var(--text-tertiary);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-info: var(--info);
+
+  --color-dusty-rose: var(--dusty-rose);
+  --color-misty-blue: var(--misty-blue);
+  --color-oat-beige: var(--oat-beige);
+  --color-olive-mist: var(--olive-mist);
+  --color-lavender: var(--lavender);
+  --color-soft-terracotta: var(--soft-terracotta);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-soft: var(--shadow-soft);
+  --shadow-pop: var(--shadow-pop);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-scale-in: scale-in 160ms ease-out;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.97) translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
+}
+@utility pr-safe {
+  padding-right: env(safe-area-inset-right);
+}
