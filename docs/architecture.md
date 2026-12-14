@@ -29,6 +29,9 @@
 | `src/infrastructure/supabase` | Cliente, tipos do banco, tradução de erros |
 | `src/infrastructure/database` | Banco local Dexie, isolado por usuário |
 | `src/infrastructure/sync` | Outbox, SyncEngine, status, runtime (eventos de rede/foco/intervalo) |
+| `src/modules/calendar` | Agenda: visualizações dia/semana/mês/lista, formulário, recorrência (`lib/`) |
+| `src/modules/tasks`, `src/modules/reminders` | Tarefas e lembretes (inclui o agendador de alertas) |
+| `src/infrastructure/database/repositories` | `syncedRepository`: escrita local + outbox na mesma transação |
 | `src/schemas` | Schemas Zod dos formulários |
 | `supabase/migrations` | Migrations versionadas (nunca editar uma já aplicada) |
 | `supabase/functions` | Edge Functions |
@@ -54,3 +57,19 @@ da primeira pintura.
 **Ajuste de acessibilidade:** o "Text Secondary" `#85877F` tem contraste 3,6:1 sobre o fundo (abaixo do
 WCAG AA para texto). Para texto usamos `#6B6D66` (≥ 4,5:1). O valor original continua disponível como
 `--text-tertiary` para elementos não textuais. Os pares de contraste são verificados em `tests/unit/domain.test.ts`.
+
+## Agenda: datas, fusos e recorrência
+- Eventos com horário guardam instantes UTC + o fuso de origem; são exibidos no fuso do dispositivo.
+- Eventos de dia inteiro guardam datas "flutuantes" (meia-noite UTC, fim exclusivo) e caem na mesma data em
+  qualquer fuso.
+- Recorrência em RRULE (compatível com o Outlook na Etapa 4). A expansão acontece no **horário de parede**
+  do fuso do evento, preservando o horário local através do horário de verão (testado).
+- Editar/excluir uma ocorrência cria uma exceção (`recurrence_parent_id` + `original_start`) e registra a data em
+  `recurrence_exdates` da série. Excluir a série exclui as exceções (trigger no banco).
+
+## Lembretes e notificações
+- Lembretes de evento (`reminder_minutes`) são calculados a partir das ocorrências, inclusive recorrentes.
+- Lembretes avulsos são pessoais (RLS por `created_by`).
+- Enquanto o app está aberto, um agendador verifica alertas a cada 30 s: mostra um aviso no app e, com o app em
+  segundo plano e permissão concedida, uma notificação do sistema via Service Worker. Itens não vistos ficam em
+  "Atrasados" e no Dashboard.

@@ -36,10 +36,10 @@ describe('SyncQueue', () => {
     expect(stored).toMatchObject({ status: 'pending', attempts: 0, baseVersion: 3 })
   })
 
-  it('entrega em ordem de criação', async () => {
+  it('entrega em ordem de criação, mesmo no mesmo milissegundo', async () => {
     const a = await queue.enqueue(input())
-    clock = new Date(clock.getTime() + 1000)
     const b = await queue.enqueue(input())
+    expect(b.createdAt > a.createdAt).toBe(true)
     expect((await queue.ready()).map((o) => o.operationId)).toEqual([a.operationId, b.operationId])
   })
 

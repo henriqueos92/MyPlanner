@@ -72,6 +72,82 @@ export type PlannerSettingsRow = {
   version: number
 }
 
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'cancelled'
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent'
+export type CategoryKind = 'any' | 'event' | 'task'
+
+type Audit = {
+  created_by: string | null
+  updated_by: string | null
+  created_at: string
+  updated_at: string
+  version: number
+  deleted_at: string | null
+}
+
+export type CategoryRow = Audit & {
+  id: string
+  workspace_id: string
+  name: string
+  color: string
+  kind: CategoryKind
+  sort_order: number
+}
+
+export type EventRow = Audit & {
+  id: string
+  workspace_id: string
+  title: string
+  description: string
+  location: string
+  starts_at: string
+  ends_at: string
+  all_day: boolean
+  timezone: string
+  recurrence_rule: string | null
+  recurrence_exdates: string[]
+  recurrence_parent_id: string | null
+  original_start: string | null
+  category_id: string | null
+  color: string | null
+  reminder_minutes: number[]
+  attendees: { name?: string; email: string }[]
+}
+
+export type TaskRow = Audit & {
+  id: string
+  workspace_id: string
+  title: string
+  description: string
+  status: TaskStatus
+  priority: TaskPriority
+  start_date: string | null
+  due_date: string | null
+  due_time: string | null
+  category_id: string | null
+  assignee_id: string | null
+  event_id: string | null
+  completed_at: string | null
+  sort_order: number
+}
+
+export type ReminderRow = Audit & {
+  id: string
+  workspace_id: string
+  title: string
+  notes: string
+  remind_at: string
+  recurrence_rule: string | null
+  event_id: string | null
+  task_id: string | null
+  completed_at: string | null
+}
+
+export type ApplyOperationResult =
+  | { status: 'applied'; version: number; record: Record<string, unknown> }
+  | { status: 'conflict'; remote?: Record<string, unknown>; message?: string }
+  | { status: 'rejected'; message: string; code?: string }
+
 type NoWrite = { [_ in never]: never }
 
 type Table<Row, Insert = Partial<Row>, Update = Partial<Row>> = {
@@ -94,6 +170,10 @@ export type Database = {
         Partial<PlannerSettingsRow> & { user_id: string },
         Partial<Pick<PlannerSettingsRow, 'theme' | 'accent' | 'active_workspace_id' | 'week_starts_on' | 'preferences'>>
       >
+      planner_categories: Table<CategoryRow, NoWrite, NoWrite>
+      planner_events: Table<EventRow, NoWrite, NoWrite>
+      planner_tasks: Table<TaskRow, NoWrite, NoWrite>
+      reminders: Table<ReminderRow, NoWrite, NoWrite>
     }
     Views: { [_ in never]: never }
     Functions: {
@@ -119,8 +199,26 @@ export type Database = {
       }
       accept_workspace_invitation: { Args: { p_token: string }; Returns: string }
       revoke_workspace_invitation: { Args: { p_invitation_id: string }; Returns: undefined }
+      apply_operation: {
+        Args: {
+          p_operation_id: string
+          p_entity_type: string
+          p_operation_type: string
+          p_entity_id: string
+          p_workspace_id: string
+          p_base_version: number | null
+          p_payload: Record<string, unknown>
+        }
+        Returns: ApplyOperationResult
+      }
     }
-    Enums: { workspace_type: WorkspaceType; workspace_role: WorkspaceRole }
+    Enums: {
+      workspace_type: WorkspaceType
+      workspace_role: WorkspaceRole
+      task_status: TaskStatus
+      task_priority: TaskPriority
+      category_kind: CategoryKind
+    }
     CompositeTypes: { [_ in never]: never }
   }
 }

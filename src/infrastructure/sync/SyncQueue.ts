@@ -14,6 +14,13 @@ export interface EnqueueInput {
   baseVersion?: number | null
 }
 
+/** Garante createdAt estritamente crescente (a ordem da fila é a ordem das ações). */
+let lastEnqueueMs = 0
+function monotonicIso(now: Date): string {
+  lastEnqueueMs = Math.max(now.getTime(), lastEnqueueMs + 1)
+  return new Date(lastEnqueueMs).toISOString()
+}
+
 export function backoffDelay(attempts: number): number {
   return Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * 2 ** Math.max(0, attempts - 1))
 }
@@ -45,7 +52,7 @@ export class SyncQueue {
       lastAttemptAt: null,
       nextAttemptAt: null,
       error: null,
-      createdAt: this.now().toISOString(),
+      createdAt: monotonicIso(this.now()),
     }
     await this.db.outbox.add(op)
     return op
@@ -89,8 +96,14 @@ export class SyncQueue {
     })
   }
 
-  async markConflict(operationId: string, error: string): Promise<void> {
-    await this.db.outbox.update(operationId, { status: 'conflict', error })
+  async markConflict(operationId: string, error: string, remote?: Record<string, unknown> | null): Promise<void> {
+    await this.db.outbox.update(operationId, { status: 'conflict', error, conflictRemote: remote ?? null })
+  }
+
+  async byStatus(...statuses: OutboxOperation['status'][]): Promise<OutboxOperation[]> {
+    return (await this.db.outbox.where('status').anyOf(statuses).toArray()).sort((a, b) =>
+      a.createdAt.localeCompare(b.createdAt),
+    )
   }
 
   /** Recoloca na fila uma operação com falha permanente ou conflito resolvido. */

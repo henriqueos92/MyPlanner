@@ -4,6 +4,7 @@ import { RedirectIfAuthenticated, RequireAuth } from '@/modules/auth/guards'
 import { LoginPage } from '@/modules/auth/pages/LoginPage'
 import { AppLayout } from './layouts/AppLayout'
 import { AuthLayout } from './layouts/AuthLayout'
+import { RouteError } from './RouteError'
 
 /** Rotas carregadas sob demanda (code splitting por página). */
 const page = <T,>(load: () => Promise<T>, pick: (m: T) => ComponentType) => ({
@@ -41,11 +42,15 @@ export const router = createBrowserRouter([
         <AppLayout />
       </RequireAuth>
     ),
+    errorElement: <RouteError />,
     children: [
+      {
+        errorElement: <RouteError />,
+        children: [
       { path: '/', ...page(() => import('@/modules/dashboard/DashboardPage'), (m) => m.DashboardPage) },
-      { path: '/agenda', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.AgendaComingSoon) },
-      { path: '/tarefas', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.TasksComingSoon) },
-      { path: '/lembretes', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.RemindersComingSoon) },
+      { path: '/agenda', ...page(() => import('@/modules/calendar/CalendarPage'), (m) => m.CalendarPage) },
+      { path: '/tarefas', ...page(() => import('@/modules/tasks/TasksPage'), (m) => m.TasksPage) },
+      { path: '/lembretes', ...page(() => import('@/modules/reminders/RemindersPage'), (m) => m.RemindersPage) },
       { path: '/cadernos', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.NotebooksComingSoon) },
       { path: '/projetos', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.ProjectsComingSoon) },
       { path: '/workspaces', ...page(() => import('@/modules/workspaces/WorkspacesPage'), (m) => m.WorkspacesPage) },
@@ -56,6 +61,8 @@ export const router = createBrowserRouter([
       { path: '/convite/:token', ...page(() => import('@/modules/workspaces/InvitationPage'), (m) => m.InvitationPage) },
       { path: '/configuracoes', ...page(() => import('@/modules/settings/SettingsPage'), (m) => m.SettingsPage) },
       { path: '*', ...page(() => import('@/modules/shared/NotFoundPage'), (m) => m.NotFoundPage) },
+        ],
+      },
     ],
   },
 ])

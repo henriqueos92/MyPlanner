@@ -1,6 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
+  CategoryRow,
+  EventRow,
   PlannerSettingsRow,
+  ReminderRow,
+  TaskRow,
   ProfileRow,
   WorkspaceMemberRow,
   WorkspaceRow,
@@ -24,6 +28,10 @@ export class PlannerLocalDb extends Dexie {
   settings!: EntityTable<PlannerSettingsRow, 'user_id'>
   outbox!: EntityTable<OutboxOperation, 'operationId'>
   meta!: EntityTable<MetaEntry, 'key'>
+  categories!: EntityTable<CategoryRow, 'id'>
+  events!: EntityTable<EventRow, 'id'>
+  tasks!: EntityTable<TaskRow, 'id'>
+  reminders!: EntityTable<ReminderRow, 'id'>
 
   readonly userId: string
 
@@ -37,6 +45,13 @@ export class PlannerLocalDb extends Dexie {
       settings: 'user_id',
       outbox: 'operationId, status, createdAt, entityType, entityId, [status+createdAt]',
       meta: 'key',
+    })
+    // v2 — Etapa 3: conteúdo sincronizado (inclui tombstones com deleted_at).
+    this.version(2).stores({
+      categories: 'id, workspace_id, updated_at',
+      events: 'id, workspace_id, starts_at, recurrence_parent_id, updated_at',
+      tasks: 'id, workspace_id, due_date, status, event_id, updated_at',
+      reminders: 'id, workspace_id, remind_at, event_id, task_id, updated_at',
     })
   }
 }

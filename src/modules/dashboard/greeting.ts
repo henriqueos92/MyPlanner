@@ -7,5 +7,6 @@ export function greeting(date: Date): string {
 }
 
 export function longDate(date: Date, locale = 'pt-BR'): string {
-  return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+  const s = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+  return s.charAt(0).toUpperCase() + s.slice(1)
 }

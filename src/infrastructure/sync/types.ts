@@ -16,6 +16,8 @@ export interface OutboxOperation {
   lastAttemptAt: string | null
   nextAttemptAt: string | null
   error: string | null
+  /** Estado do servidor no momento do conflito (para a tela de resolução). */
+  conflictRemote?: Record<string, unknown> | null
   createdAt: string
 }
 

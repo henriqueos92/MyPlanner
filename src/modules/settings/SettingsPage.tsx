@@ -23,6 +23,7 @@ import { assertTimezone, profileService } from '@/services/profile/profileServic
 import { useAuthStore } from '@/stores/authStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { cn, errorMessage } from '@/lib/utils'
+import { SyncIssues } from './SyncIssues'
 
 const THEMES: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Claro', icon: Sun },
@@ -77,6 +78,7 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Configurações" />
+      <SyncIssues />
 
       <Card>
         <CardHeader>
