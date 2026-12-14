@@ -18,6 +18,15 @@
   `transfer_workspace_ownership`. Ninguém altera o próprio papel nem concede papel acima do seu.
 - Workspace pessoal: um por usuário, criado no cadastro, não pode ser excluído, transferido nem receber membros.
 
+## Conteúdo (migration `20261215090000_organization.sql`)
+- `planner_categories`, `planner_events`, `planner_tasks`: leitura para membros; escrita para editor+. Viewer só lê.
+- `reminders`: pessoais — só quem criou lê e altera.
+- O cliente não apaga fisicamente (sem privilégio DELETE); exclusão = `deleted_at`.
+- UPDATE limitado por coluna; `workspace_id` imutável (trigger); categoria, evento, tarefa, série e responsável
+  precisam pertencer ao mesmo workspace (trigger `validate_workspace_refs`).
+- `apply_operation` é `SECURITY INVOKER`, aceita só colunas de uma lista branca e não permite reutilizar um id de
+  outro workspace. `sync_receipts` é visível apenas ao próprio usuário.
+
 ## Convites
 - Token aleatório de 256 bits retornado **uma única vez**; o banco guarda só o hash SHA-256.
 - Expira em 7 dias, uso único, revogável, e só é aceito pelo **mesmo e-mail** autenticado.

@@ -53,7 +53,7 @@ export function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="flex flex-col gap-2 border-t border-border p-3 pb-safe">
+      <div className="flex flex-col gap-2 border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="hidden lg:block">
           <SyncIndicator />
         </div>

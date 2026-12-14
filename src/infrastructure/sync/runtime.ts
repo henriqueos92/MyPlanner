@@ -1,4 +1,15 @@
-import { openLocalDb, closeLocalDb, requestPersistentStorage } from '@/infrastructure/database/local-db'
+import type { RealtimeChannel } from '@supabase/supabase-js'
+import {
+  closeLocalDb,
+  openLocalDb,
+  requestPersistentStorage,
+  type PlannerLocalDb,
+} from '@/infrastructure/database/local-db'
+import { getSupabase } from '@/infrastructure/supabase/client'
+import { ENTITIES, ENTITY_TYPES, type EntityType } from './entities'
+import { pullAll, purgeInaccessibleWorkspaces } from './puller'
+import { ConflictResolver } from './ConflictResolver'
+import { createSupabaseTransport } from './SupabaseTransport'
 import { SyncEngine } from './SyncEngine'
 import { SyncQueue } from './SyncQueue'
 import { useSyncStatus } from './SyncStatus'
@@ -9,7 +20,22 @@ const SYNC_INTERVAL_MS = 60_000
 let engine: SyncEngine | null = null
 let queue: SyncQueue | null = null
 let teardown: (() => void) | null = null
+let currentDb: PlannerLocalDb | null = null
 const transports = new Map<string, SyncTransport>()
+
+/** Realtime só avisa que algo mudou; os dados vêm da reconciliação (com RLS). */
+function subscribeRealtime(onChange: () => void): RealtimeChannel | null {
+  try {
+    const channel = getSupabase().channel('planner-changes')
+    for (const type of ENTITY_TYPES) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table: ENTITIES[type].remote }, onChange)
+    }
+    channel.subscribe()
+    return channel
+  } catch {
+    return null
+  }
+}
 
 /**
  * Inicia a camada offline para o usuário: abre o banco local dele, recupera
@@ -20,7 +46,10 @@ const transports = new Map<string, SyncTransport>()
 export async function startSyncRuntime(userId: string): Promise<void> {
   stopSyncRuntime()
   const db = openLocalDb(userId)
+  currentDb = db
   queue = new SyncQueue(db)
+  const transport = createSupabaseTransport(db)
+  for (const type of ENTITY_TYPES) transports.set(type, transport)
   await queue.recoverInterrupted()
   void requestPersistentStorage()
 
@@ -30,6 +59,7 @@ export async function startSyncRuntime(userId: string): Promise<void> {
     transports,
     isOnline: () => navigator.onLine,
     onStatus: (s) => status.set(s),
+    pullers: [() => pullAll(db)],
   })
 
   const run = () => void engine?.sync()
@@ -45,12 +75,19 @@ export async function startSyncRuntime(userId: string): Promise<void> {
   window.addEventListener('offline', onOffline)
   document.addEventListener('visibilitychange', onVisible)
   const interval = window.setInterval(run, SYNC_INTERVAL_MS)
+  let debounce: number | undefined
+  const channel = subscribeRealtime(() => {
+    window.clearTimeout(debounce)
+    debounce = window.setTimeout(run, 400)
+  })
 
   teardown = () => {
     window.removeEventListener('online', onOnline)
     window.removeEventListener('offline', onOffline)
     document.removeEventListener('visibilitychange', onVisible)
     window.clearInterval(interval)
+    window.clearTimeout(debounce)
+    if (channel) void getSupabase().removeChannel(channel)
   }
   useSyncStatus.getState().set({ online: navigator.onLine })
   run()
@@ -61,12 +98,18 @@ export function stopSyncRuntime(): void {
   teardown = null
   engine = null
   queue = null
+  currentDb = null
+  transports.clear()
   closeLocalDb()
   useSyncStatus.getState().set({ phase: 'idle', pending: 0, failed: 0, conflicts: 0, lastError: null, lastSyncedAt: null })
 }
 
 export function registerSyncTransport(entityType: string, transport: SyncTransport): void {
   transports.set(entityType, transport)
+}
+
+export async function purgeWorkspacesExcept(workspaceIds: string[]): Promise<void> {
+  if (currentDb) await purgeInaccessibleWorkspaces(currentDb, workspaceIds)
 }
 
 export function getSyncQueue(): SyncQueue {
@@ -82,4 +125,16 @@ export async function pendingOperationCount(): Promise<number> {
   if (!queue) return 0
   const c = await queue.counts()
   return c.pending + c.failed + c.conflict
+}
+
+/** Busca um registro no servidor (para resolver conflitos). */
+async function fetchRemote(type: EntityType, id: string): Promise<Record<string, unknown> | null> {
+  const { data, error } = await getSupabase().from(ENTITIES[type].remote).select('*').eq('id', id).maybeSingle()
+  if (error) throw new Error(error.message)
+  return (data as Record<string, unknown> | null) ?? null
+}
+
+export function getConflictResolver(): ConflictResolver {
+  if (!currentDb) throw new Error('Sincronização não iniciada')
+  return new ConflictResolver(currentDb, fetchRemote)
 }

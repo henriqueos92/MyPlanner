@@ -1,8 +1,9 @@
 import { deleteLocalDb } from '@/infrastructure/database/local-db'
-import { startSyncRuntime, stopSyncRuntime } from '@/infrastructure/sync/runtime'
+import { purgeWorkspacesExcept, startSyncRuntime, stopSyncRuntime } from '@/infrastructure/sync/runtime'
 import { authService } from '@/services/auth/authService'
 import { profileService } from '@/services/profile/profileService'
 import { useAuthStore } from '@/stores/authStore'
+import { useCalendarPrefs } from '@/stores/calendarPrefsStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 
@@ -13,12 +14,15 @@ async function activateUser(userId: string): Promise<void> {
   if (currentUserId === userId) return
   if (currentUserId && currentUserId !== userId) deactivateUser()
   currentUserId = userId
+  useCalendarPrefs.getState().load(userId)
   await startSyncRuntime(userId)
   const settings = await profileService.getSettings(userId).catch(() => null)
   if (settings && useThemeStore.getState().preference !== settings.theme) {
     useThemeStore.getState().setPreference(settings.theme)
   }
   await useWorkspaceStore.getState().load(userId, settings?.active_workspace_id)
+  const { workspaces, fromCache } = useWorkspaceStore.getState()
+  if (!fromCache && workspaces.length > 0) await purgeWorkspacesExcept(workspaces.map((w) => w.id))
 }
 
 /** Limpa todo estado em memória do usuário anterior (troca de conta/logout). */

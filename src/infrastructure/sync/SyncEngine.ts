@@ -103,7 +103,7 @@ export class SyncEngine {
         await queue.markCompleted(op.operationId)
         return null
       case 'conflict':
-        await queue.markConflict(op.operationId, result.message ?? 'Conflito de versão')
+        await queue.markConflict(op.operationId, result.message ?? 'Conflito de versão', result.remote)
         return null
       case 'rejected':
         await queue.markFailed(op.operationId, result.message, true)

@@ -11,6 +11,17 @@
 - Tipos do banco escritos à mão (regenerar com o CLI após o primeiro `db push`).
 - Bundle principal ~293 KB gzip (React, Supabase Auth, Router, Zod, Dexie); otimizar na Etapa 7.
 
+## Pendências da Etapa 3
+- **Migration `20261215090000_organization.sql` não aplicada a um Supabase real** (validada em PGlite, 50 testes).
+- **Realtime não validado** contra um servidor real (é só gatilho; a reconciliação periódica cobre a falta).
+- Os E2E de agenda/tarefas/lembretes/offline usam um backend **simulado**; repetir contra o Supabase local.
+- Arrastar e soltar: apenas nas visualizações de dia e semana e para eventos não recorrentes (sem redimensionar).
+  Para recorrentes, use "Editar".
+- Edição de séries: "somente este evento" e "todos os eventos"; "este e os seguintes" ainda não.
+- Busca da agenda limitada ao período exibido.
+- Notificações só disparam com o app aberto (sem push do servidor); alertas perdidos aparecem como atrasados.
+- Responsáveis de tarefas: a lista de membros fica em cache para uso offline após o primeiro carregamento online.
+
 ## Limitações de plataforma (iPadOS/Safari)
 - PWA não acessa PencilKit; a escrita usará Pointer Events (pressão e inclinação são suportadas).
 - Sem sincronização em segundo plano; o app sincroniza ao abrir, ao reconectar e durante o uso.
