@@ -15,7 +15,7 @@ Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e s
 | 1. Análise e planejamento | ✅ |
 | 2. Fundação (design system, auth, workspaces, RLS, base offline, PWA) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 3. Dashboard, agenda, tarefas, lembretes (offline-first) | ✅ implementada — veja [pendências](docs/limitations.md) |
-| 4. Outlook (Microsoft Graph) | ⏳ |
+| 4. Outlook (Microsoft Graph, várias contas) | ✅ implementada — requer [registro no Entra](docs/microsoft-entra.md) |
 | 5. Cadernos e canvas | ⏳ |
 | 6. Offline completo (reconciliação e conflitos) | ⏳ |
 
@@ -77,4 +77,5 @@ publicar as Edge Functions e configurar URLs de autenticação.
 - [Segurança](docs/security.md)
 - [Sincronização offline](docs/sync.md)
 - [Configuração do Supabase e deploy](docs/supabase-setup.md)
+- [Configuração do Microsoft Entra ID (Outlook)](docs/microsoft-entra.md)
 - [Limitações conhecidas e pendências](docs/limitations.md)

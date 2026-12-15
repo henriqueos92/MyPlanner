@@ -69,6 +69,7 @@ test.describe('layout responsivo', () => {
 })
 
 test.describe('PWA', () => {
+  test.use({ serviceWorkers: 'allow' })
   test('manifest instalável com ícones e modo standalone', async ({ request }) => {
     const res = await request.get('/manifest.webmanifest')
     expect(res.ok()).toBeTruthy()

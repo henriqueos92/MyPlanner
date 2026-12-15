@@ -143,6 +143,93 @@ export type ReminderRow = Audit & {
   completed_at: string | null
 }
 
+export type AccountKind = 'personal' | 'work'
+
+export type ConnectedAccountRow = {
+  id: string
+  user_id: string
+  provider: 'microsoft'
+  provider_account_id: string
+  tenant_id: string | null
+  email: string
+  display_name: string
+  label: string
+  account_kind: AccountKind
+  color: string
+  scopes: string[]
+  can_write: boolean
+  status: 'active' | 'needs_reauth' | 'error'
+  last_error: string | null
+  last_synced_at: string | null
+  created_at: string
+  updated_at: string
+  version: number
+}
+
+export type ExternalCalendarRow = {
+  id: string
+  user_id: string
+  connected_account_id: string
+  external_calendar_id: string
+  name: string
+  color: string
+  provider_color: string | null
+  owner_email: string
+  is_default: boolean
+  can_edit: boolean
+  is_selected: boolean
+  sync_status: 'idle' | 'syncing' | 'ok' | 'error'
+  sync_error: string | null
+  last_synced_at: string | null
+  created_at: string
+  updated_at: string
+  version: number
+}
+
+export type ExternalEventRow = {
+  id: string
+  user_id: string
+  connected_account_id: string
+  external_calendar_id: string
+  provider: 'microsoft'
+  external_event_id: string
+  series_master_id: string | null
+  ical_uid: string | null
+  event_type: string
+  title: string
+  location: string
+  description: string
+  starts_at: string
+  ends_at: string
+  all_day: boolean
+  timezone: string
+  is_cancelled: boolean
+  show_as: string | null
+  organizer: { name: string; email: string } | null
+  attendees: { name: string; email: string; response: string; type: string }[]
+  web_link: string | null
+  online_meeting_url: string | null
+  change_key: string | null
+  original_updated_at: string | null
+  sync_status: 'synced' | 'pending' | 'error'
+  created_at: string
+  updated_at: string
+  version: number
+  deleted_at: string | null
+}
+
+export type SourceMode = 'all' | 'personal' | 'work' | 'planner' | 'custom'
+
+export type CalendarPreferencesRow = {
+  user_id: string
+  source_mode: SourceMode
+  hidden_source_ids: string[]
+  default_destination: string | null
+  created_at: string
+  updated_at: string
+  version: number
+}
+
 export type ApplyOperationResult =
   | { status: 'applied'; version: number; record: Record<string, unknown> }
   | { status: 'conflict'; remote?: Record<string, unknown>; message?: string }
@@ -174,6 +261,14 @@ export type Database = {
       planner_events: Table<EventRow, NoWrite, NoWrite>
       planner_tasks: Table<TaskRow, NoWrite, NoWrite>
       reminders: Table<ReminderRow, NoWrite, NoWrite>
+      connected_accounts: Table<ConnectedAccountRow, NoWrite, Partial<Pick<ConnectedAccountRow, 'label' | 'account_kind' | 'color'>>>
+      external_calendars: Table<ExternalCalendarRow, NoWrite, Partial<Pick<ExternalCalendarRow, 'color' | 'is_selected'>>>
+      external_events: Table<ExternalEventRow, NoWrite, NoWrite>
+      calendar_preferences: Table<
+        CalendarPreferencesRow,
+        Partial<CalendarPreferencesRow> & { user_id: string },
+        Partial<Pick<CalendarPreferencesRow, 'source_mode' | 'hidden_source_ids' | 'default_destination'>>
+      >
     }
     Views: { [_ in never]: never }
     Functions: {

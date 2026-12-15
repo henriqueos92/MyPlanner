@@ -12,7 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useCategories, useEvents, useReminders, useTasks } from '@/hooks/usePlannerData'
 import { useCategoryMap } from '@/modules/calendar/hooks'
-import { eventColor, PLANNER_COLOR } from '@/modules/calendar/lib/colors'
+import { eventColor } from '@/modules/calendar/lib/colors'
+import { externalOf, type CalendarEvent } from '@/modules/calendar/lib/sources'
+import { useCalendarSources } from '@/hooks/useCalendarSources'
 import { expandOccurrences, occurrencesOnDay } from '@/modules/calendar/lib/occurrences'
 import { dateKey, formatTime } from '@/modules/calendar/lib/time'
 import { isDueToday, isOpen, isOverdue, sortTasks } from '@/services/tasks/taskRules'
@@ -35,6 +37,7 @@ export function DashboardPage() {
   const categories = useCategories(workspace?.id)
   const categoryMap = useCategoryMap(categories)
   const sync = useSyncLabel()
+  const sourcesData = useCalendarSources(workspace?.name ?? '')
   const [now] = useState(() => new Date())
   const firstName = ((user?.user_metadata?.full_name as string | undefined) ?? '').split(' ')[0]
   const canEdit = workspace ? permissions.canEditContent(workspace.role) : false
@@ -44,8 +47,12 @@ export function DashboardPage() {
 
   const occurrences = useMemo(
     () =>
-      expandOccurrences(events, today, addDays(today, 7)).filter((o) => isCategoryVisible(prefs, o.event.category_id)),
-    [events, today, prefs],
+      expandOccurrences(
+        [...(sourcesData.plannerVisible ? events : []), ...sourcesData.externalEvents] as CalendarEvent[],
+        today,
+        addDays(today, 7),
+      ).filter((o) => externalOf(o) || isCategoryVisible(prefs, o.event.category_id)),
+    [events, today, prefs, sourcesData],
   )
   const todayItems = occurrencesOnDay(occurrences, today).filter((o) => o.allDay || o.end > now)
   const upcoming = occurrences.filter((o) => o.start >= addDays(today, 1)).slice(0, 5)
@@ -136,6 +143,7 @@ export function DashboardPage() {
                       <p className="truncate text-sm font-medium">{o.event.title}</p>
                       <p className="truncate text-xs text-fg-muted">
                         {o.allDay ? 'Dia inteiro' : `${formatTime(o.start)} – ${formatTime(o.end)}`}
+                        {` · ${externalOf(o)?.source.label ?? 'My Planner'}`}
                         {o.event.location && ` · ${o.event.location}`}
                       </p>
                     </div>
@@ -279,11 +287,22 @@ export function DashboardPage() {
               <Cloud className="size-4 text-fg-muted" aria-hidden /> {sync.label}
             </p>
             <div>
-              <p className="mb-1 text-xs font-medium text-fg-muted">Calendários</p>
-              <p className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: PLANNER_COLOR }} aria-hidden /> My Planner
-              </p>
-              <p className="mt-1 text-xs text-fg-muted">Contas Outlook pessoais e corporativas chegam na Etapa 4.</p>
+              <p className="mb-1 text-xs font-medium text-fg-muted">Calendários conectados</p>
+              <ul className="flex flex-col gap-1">
+                {sourcesData.sources.map((s) => (
+                  <li key={s.id} className="flex items-center gap-2">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden />
+                    <span className="truncate">
+                      {s.label}
+                      {s.kind === 'outlook' && <span className="text-fg-muted"> · {s.sublabel}</span>}
+                    </span>
+                    {s.account?.status === 'needs_reauth' && <span className="text-xs text-danger-strong">reconectar</span>}
+                  </li>
+                ))}
+              </ul>
+              <Link to="/configuracoes/contas" className="mt-1 inline-block text-xs font-medium text-primary hover:underline">
+                {sourcesData.accounts.length ? 'Gerenciar contas' : 'Conectar Outlook'}
+              </Link>
             </div>
           </CardContent>
         </Card>

@@ -22,6 +22,20 @@
 - Notificações só disparam com o app aberto (sem push do servidor); alertas perdidos aparecem como atrasados.
 - Responsáveis de tarefas: a lista de membros fica em cache para uso offline após o primeiro carregamento online.
 
+## Pendências da Etapa 4
+- **Não testado contra a Microsoft real**: requer o registro no Entra e as secrets (ver `docs/microsoft-entra.md`).
+  O núcleo (OAuth, Graph, delta, escrita, webhooks) tem testes com respostas simuladas; as Edge Functions
+  passam na checagem de tipos do Deno, mas não foram executadas.
+- Eventos de dia inteiro vindos do Outlook são arredondados para a data mais próxima (correto para fusos entre
+  −12h e +12h; validar com contas reais em fusos extremos).
+- Edição de **séries** do Outlook: título, local, descrição e horário. Mudar a regra de repetição de uma série
+  existente deve ser feito no Outlook.
+- Participantes são exibidos, mas não editados; convites/respostas a reuniões continuam no Outlook.
+- No iPad com o app instalado, o login da Microsoft pode abrir numa janela do Safari; após concluir, volte ao app
+  (a tela de contas atualiza sozinha ao retomar o foco).
+- A Microsoft não oferece revogação de token por API para contas pessoais: ao desconectar, os tokens são apagados
+  do servidor; para remover o consentimento, use account.microsoft.com ou myapps.microsoft.com.
+
 ## Limitações de plataforma (iPadOS/Safari)
 - PWA não acessa PencilKit; a escrita usará Pointer Events (pressão e inclinação são suportadas).
 - Sem sincronização em segundo plano; o app sincroniza ao abrir, ao reconectar e durante o uso.

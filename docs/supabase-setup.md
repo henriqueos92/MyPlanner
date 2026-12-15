@@ -28,6 +28,10 @@ No painel: **Authentication → URL Configuration**
 
 Recomendado criar projetos separados para **desenvolvimento/homologação** e **produção**.
 
+## Outlook
+Veja [microsoft-entra.md](microsoft-entra.md) para registrar o app, definir as secrets, publicar as funções e
+agendar a manutenção.
+
 ## Variáveis do frontend (`.env.local`)
 | Variável | Descrição |
 |---|---|

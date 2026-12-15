@@ -48,6 +48,20 @@ export class ConflictResolver {
 
   /** Mantém a versão local: reenvia a alteração sobre a versão atual do servidor. */
   async keepLocal(op: OutboxOperation): Promise<void> {
+    if (op.entityType === 'outlook_event') {
+      // Outlook: reenvia ignorando o changeKey (sobrescreve a versão do Outlook por decisão do usuário).
+      await this.db.transaction('rw', this.db.outbox, this.db.meta, async () => {
+        await this.db.outbox.update(op.operationId, {
+          status: 'pending',
+          attempts: 0,
+          nextAttemptAt: null,
+          error: null,
+          payload: { ...op.payload, force: true },
+        })
+        await log(this.db, op, 'keep-local')
+      })
+      return
+    }
     const remote = op.conflictRemote ?? (await this.fetchRemote(op.entityType as EntityType, op.entityId))
     const remoteVersion = typeof remote?.version === 'number' ? remote.version : null
     if (remote?.deleted_at && op.operationType !== 'delete') {
@@ -78,7 +92,8 @@ export class ConflictResolver {
 
   /** Usa a versão do servidor: descarta as alterações locais pendentes deste registro. */
   async useRemote(op: OutboxOperation): Promise<void> {
-    const remote = op.conflictRemote ?? (await this.fetchRemote(op.entityType as EntityType, op.entityId))
+    const remote =
+      op.entityType === 'outlook_event' ? null : (op.conflictRemote ?? (await this.fetchRemote(op.entityType as EntityType, op.entityId)))
     await this.replaceWithRemote(op, remote, 'use-remote')
   }
 
@@ -92,11 +107,22 @@ export class ConflictResolver {
 
   /** Descarta uma alteração rejeitada e restaura o estado do servidor (ou remove, se não existir lá). */
   async discard(op: OutboxOperation): Promise<void> {
-    const remote = await this.fetchRemote(op.entityType as EntityType, op.entityId)
+    const remote = op.entityType === 'outlook_event' ? null : await this.fetchRemote(op.entityType as EntityType, op.entityId)
     await this.replaceWithRemote(op, remote, 'discard')
   }
 
   private async replaceWithRemote(op: OutboxOperation, remote: Record<string, unknown> | null, decision: ConflictDecision) {
+    if (op.entityType === 'outlook_event') {
+      await this.db.transaction('rw', this.db.outbox, this.db.externalEvents, this.db.meta, async () => {
+        const ops = await this.db.outbox.where('entityId').equals(op.entityId).toArray()
+        await this.db.outbox.bulkDelete(ops.map((o) => o.operationId))
+        if (ops.some((o) => o.operationType === 'create')) await this.db.externalEvents.delete(op.entityId)
+        // Rebaixa o cursor para a próxima reconciliação trazer o estado atual do Outlook.
+        await this.db.meta.delete('pull-cursor:external_events')
+        await log(this.db, op, decision)
+      })
+      return
+    }
     const table = localTable(this.db, op.entityType as EntityType)
     await this.db.transaction('rw', this.db.outbox, table, this.db.meta, async () => {
       const ops = await this.db.outbox.where('entityId').equals(op.entityId).toArray()

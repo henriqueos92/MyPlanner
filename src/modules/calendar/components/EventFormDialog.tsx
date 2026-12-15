@@ -65,6 +65,12 @@ export interface EventFormInitial {
   reminderMinutes?: number[]
 }
 
+export interface DestinationOption {
+  id: string
+  label: string
+  kind: 'planner' | 'outlook'
+}
+
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -74,7 +80,11 @@ interface Props {
   workspaceName: string
   /** Ocorrência isolada de uma série: não permite alterar a recorrência. */
   lockRecurrence?: boolean
-  onSubmit: (input: EventInput) => Promise<void>
+  /** Destinos possíveis (criação). O primeiro é o padrão. */
+  destinations?: DestinationOption[]
+  /** Destino fixo (edição): rótulo exibido. */
+  fixedDestination?: DestinationOption
+  onSubmit: (input: EventInput, destinationId: string) => Promise<void>
 }
 
 export function EventFormDialog({ open, onOpenChange, title, ...rest }: Props) {
@@ -105,9 +115,14 @@ function EventForm({
   categories,
   workspaceName,
   lockRecurrence,
+  destinations,
+  fixedDestination,
   onSubmit,
   onClose,
 }: Omit<Props, 'open' | 'onOpenChange' | 'title'> & { onClose: () => void }) {
+  const [destinationId, setDestinationId] = useState(fixedDestination?.id ?? destinations?.[0]?.id ?? 'planner')
+  const destination = fixedDestination ?? destinations?.find((d) => d.id === destinationId)
+  const isOutlook = destination?.kind === 'outlook'
   const [recurrence, setRecurrence] = useState<RecurrenceSpec>(initial.recurrence ?? NO_RECURRENCE)
   const [reminders, setReminders] = useState<number[]>(initial.reminderMinutes ?? [])
   const timezones = useMemo(() => {
@@ -169,7 +184,7 @@ function EventForm({
         categoryId: v.categoryId || null,
         color: v.color || null,
         reminderMinutes: reminders,
-      })
+      }, destinationId)
       onClose()
     } catch (e) {
       toast.error(errorMessage(e))
@@ -180,6 +195,18 @@ function EventForm({
 
   return (
     <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(submit)} noValidate>
+      {!fixedDestination && destinations && destinations.length > 1 && (
+        <FormField label="Salvar em" hint={isOutlook ? 'O evento será criado diretamente no Outlook desta conta.' : undefined}>
+          <NativeSelect value={destinationId} onChange={(e) => setDestinationId(e.target.value)}>
+            {destinations.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </FormField>
+      )}
+
       <FormField label="Título" error={errors.title?.message}>
         <Input autoFocus placeholder="Ex.: Consulta médica" {...form.register('title')} />
       </FormField>
@@ -235,6 +262,7 @@ function EventForm({
         <RecurrenceEditor value={recurrence} onChange={setRecurrence} />
       )}
 
+      {!isOutlook && (
       <FormField label="Categoria">
         <NativeSelect {...form.register('categoryId')}>
           <option value="">Sem categoria</option>
@@ -245,7 +273,9 @@ function EventForm({
           ))}
         </NativeSelect>
       </FormField>
+      )}
 
+      {!isOutlook && (
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Cor</legend>
         <div className="flex flex-wrap gap-2">
@@ -273,9 +303,11 @@ function EventForm({
           ))}
         </div>
       </fieldset>
+      )}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Lembretes</legend>
+        {isOutlook && <p className="-mt-1 text-xs text-fg-muted">O Outlook guarda um lembrete por evento (o mais próximo do início).</p>}
         <div className="flex flex-wrap gap-2">
           {reminders.map((m) => (
             <span key={m} className="inline-flex h-9 items-center gap-1 rounded-full bg-surface-secondary pl-3 pr-1 text-xs font-medium">
@@ -291,7 +323,7 @@ function EventForm({
               </button>
             </span>
           ))}
-          {reminders.length < 5 && available.length > 0 && (
+          {reminders.length < (isOutlook ? 1 : 5) && available.length > 0 && (
             <NativeSelect
               aria-label="Adicionar lembrete"
               className="h-9 w-44 text-xs"
@@ -317,7 +349,7 @@ function EventForm({
       </FormField>
 
       <p className="text-xs text-fg-muted">
-        Salvo em: <strong className="font-medium text-fg">My Planner · {workspaceName}</strong>
+        Salvo em: <strong className="font-medium text-fg">{destination?.label ?? `My Planner · ${workspaceName}`}</strong>
       </p>
 
       <DialogFooter>

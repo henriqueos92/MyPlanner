@@ -1,5 +1,5 @@
 import { test } from '@playwright/test'
-import { createMockState, installMockBackend, signInMock, type MockState } from './fixtures/mockBackend.ts'
+import { createMockState, installMockBackend, seedOutlook, signInMock, type MockState } from './fixtures/mockBackend.ts'
 
 /**
  * Capturas para revisão visual (não é teste funcional). Executar com:
@@ -58,6 +58,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`capturas ${scheme}`, async ({ page }, info) => {
     const state = createMockState()
     seed(state)
+    seedOutlook(state)
     await installMockBackend(page, state)
     await signInMock(page, state)
     await page.emulateMedia({ colorScheme: scheme })
@@ -75,5 +76,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await shot('mes')
     await page.goto('/tarefas')
     await shot('tarefas')
+    await page.goto('/configuracoes/contas')
+    await page.getByRole('region', { name: 'Conta Empresa' }).waitFor()
+    await shot('contas')
   })
 }

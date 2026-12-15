@@ -7,6 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { useCategories, useEvents, useTasks } from '@/hooks/usePlannerData'
+import { useCalendarSources } from '@/hooks/useCalendarSources'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { toOutlookInput } from '@/services/calendar/outlookInput'
+import { outlookService } from '@/services/outlook/outlookService'
 import { useProfileTimezone } from '@/hooks/useProfileTimezone'
 import { CategoryManagerDialog } from '@/modules/categories/CategoryManagerDialog'
 import { eventService, type EditScope, type EventInput } from '@/services/calendar/eventService'
@@ -16,7 +20,7 @@ import { useActiveWorkspace } from '@/stores/workspaceStore'
 import { errorMessage } from '@/lib/utils'
 import { CalendarFilters } from './components/CalendarFilters'
 import { EventDetailsDialog } from './components/EventDetailsDialog'
-import { EventFormDialog, type EventFormInitial } from './components/EventFormDialog'
+import { EventFormDialog, type DestinationOption, type EventFormInitial } from './components/EventFormDialog'
 import { ListView } from './components/ListView'
 import { MonthView } from './components/MonthView'
 import { ScopeDialog } from './components/ScopeDialog'
@@ -25,6 +29,7 @@ import { useCategoryMap, usePendingIds } from './hooks'
 import { expandOccurrences, type Occurrence } from './lib/occurrences'
 import { shiftCursor, viewRange, viewTitle } from './lib/range'
 import { initialFromEvent } from './lib/formInitial'
+import { externalOf, PLANNER_SOURCE_ID, type CalendarEvent } from './lib/sources'
 import { dateKey, deviceTimeZone, timeKey } from './lib/time'
 
 const VIEWS: { value: CalendarView; label: string }[] = [
@@ -47,6 +52,8 @@ export function CalendarPage() {
   const categories = useCategories(workspace?.id)
   const categoryMap = useCategoryMap(categories)
   const pendingIds = usePendingIds()
+  const sourcesData = useCalendarSources(workspace?.name ?? '')
+  const [confirmExternalDelete, setConfirmExternalDelete] = useState<{ occurrence: Occurrence; scope: 'this' | 'series' } | null>(null)
 
   const [cursor, setCursor] = useState(() => new Date())
   const [search, setSearch] = useState('')
@@ -70,12 +77,14 @@ export function CalendarPage() {
 
   const occurrences = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('pt-BR')
-    return expandOccurrences(events, range.start, range.end).filter(
+    // My Planner (se a origem estiver visível) + eventos do Outlook das origens visíveis.
+    const all: CalendarEvent[] = [...(sourcesData.plannerVisible ? events : []), ...sourcesData.externalEvents]
+    return expandOccurrences(all, range.start, range.end).filter(
       (o) =>
-        isCategoryVisible(prefs, o.event.category_id) &&
+        (externalOf(o) || isCategoryVisible(prefs, o.event.category_id)) &&
         (!q || `${o.event.title} ${o.event.location} ${o.event.description}`.toLocaleLowerCase('pt-BR').includes(q)),
     )
-  }, [events, range, prefs, search])
+  }, [events, range, prefs, search, sourcesData])
 
   const visibleTasks = useMemo(
     () =>
@@ -115,12 +124,24 @@ export function CalendarPage() {
 
   function requestEdit(o: Occurrence) {
     setSelected(null)
+    const external = externalOf(o)
+    if (external) {
+      if (external.row.series_master_id) setScopeFor({ action: 'edit', occurrence: o })
+      else setForm({ mode: 'edit', occurrence: o, scope: 'all', initial: initialFromEvent(o.event, o, 'all') })
+      return
+    }
     if (o.event.recurrence_rule) setScopeFor({ action: 'edit', occurrence: o })
     else setForm({ mode: 'edit', occurrence: o, scope: 'all', initial: initialFromEvent(o.event, o, 'all') })
   }
 
   function requestDelete(o: Occurrence) {
     setSelected(null)
+    const external = externalOf(o)
+    if (external) {
+      if (external.row.series_master_id) setScopeFor({ action: 'delete', occurrence: o })
+      else setConfirmExternalDelete({ occurrence: o, scope: 'this' })
+      return
+    }
     if (o.event.recurrence_rule || o.event.recurrence_parent_id) setScopeFor({ action: 'delete', occurrence: o })
     else void runDelete(o, 'all')
   }
@@ -134,11 +155,24 @@ export function CalendarPage() {
     }
   }
 
-  async function submitForm(input: EventInput) {
+  async function submitForm(input: EventInput, destinationId: string) {
     if (!form) return
     if (form.mode === 'create') {
-      await eventService.create(workspace!.id, input)
-      toast.success('Evento criado.')
+      if (destinationId === PLANNER_SOURCE_ID) {
+        await eventService.create(workspace!.id, input)
+        toast.success('Evento criado.')
+      } else {
+        const source = sourcesData.sourceById.get(destinationId)
+        if (!source?.calendar || !source.canEdit) throw new Error('Este calendário não permite criar eventos.')
+        await outlookService.createEvent(source.calendar, toOutlookInput(input))
+        toast.success(`Evento criado em ${source.label}. Será enviado ao Outlook ao sincronizar.`)
+      }
+      return
+    }
+    const external = externalOf(form.occurrence)
+    if (external) {
+      await outlookService.updateEvent(external.row, toOutlookInput(input), form.scope === 'all' && external.row.series_master_id ? 'series' : 'this')
+      toast.success('Alteração enviada ao Outlook.')
     } else {
       await eventService.update(form.occurrence, input, form.scope)
       toast.success('Evento atualizado.')
@@ -147,11 +181,37 @@ export function CalendarPage() {
 
   async function handleMove(o: Occurrence, newStart: Date) {
     try {
+      const external = externalOf(o)
+      if (external) {
+        if (!external.source.canEdit) throw new Error('Este evento do Outlook é somente leitura.')
+        const duration = o.end.getTime() - o.start.getTime()
+        const row = external.row
+        await outlookService.updateEvent(
+          row,
+          {
+            title: row.title,
+            description: row.description,
+            location: row.location,
+            allDay: row.all_day,
+            startsAt: newStart.toISOString(),
+            endsAt: new Date(newStart.getTime() + duration).toISOString(),
+          },
+          'this',
+        )
+        return
+      }
       await eventService.move(o, newStart)
     } catch (e) {
       toast.error(errorMessage(e))
     }
   }
+
+  const destinations: DestinationOption[] = [
+    { id: PLANNER_SOURCE_ID, label: `My Planner · ${workspace.name}`, kind: 'planner' },
+    ...sourcesData.writableCalendars.map((s) => ({ id: s.id, label: `Outlook · ${s.label} · ${s.sublabel}`, kind: 'outlook' as const })),
+  ]
+  const editingExternal = form?.mode === 'edit' ? externalOf(form.occurrence) : undefined
+  const canCreate = canEdit || sourcesData.writableCalendars.length > 0
 
   const now = new Date()
   const defaultStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), now.getHours() + 1)
@@ -161,7 +221,7 @@ export function CalendarPage() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-xl font-semibold tracking-tight md:text-2xl">{viewTitle(prefs.view, cursor, prefs.weekStartsOn)}</h1>
-          {canEdit && (
+          {canCreate && (
             <Button onClick={() => openCreate(defaultStart, false)}>
               <Plus /> <span className="hidden sm:inline">Novo evento</span>
               <span className="sr-only sm:hidden">Novo evento</span>
@@ -192,7 +252,7 @@ export function CalendarPage() {
               className="pl-9"
             />
           </div>
-          <CalendarFilters categories={categories} onManageCategories={() => setCategoriesOpen(true)} />
+          <CalendarFilters categories={categories} sources={sourcesData.sources} onManageCategories={() => setCategoriesOpen(true)} />
         </div>
       </header>
 
@@ -260,6 +320,10 @@ export function CalendarPage() {
           onChoose={(scope) => {
             const o = scopeFor.occurrence
             setScopeFor(null)
+            if (externalOf(o) && scopeFor.action === 'delete') {
+              setConfirmExternalDelete({ occurrence: o, scope: scope === 'all' ? 'series' : 'this' })
+              return
+            }
             if (scopeFor.action === 'delete') void runDelete(o, scope)
             else setForm({ mode: 'edit', occurrence: o, scope, initial: initialFromEvent(o.event, o, scope) })
           }}
@@ -274,10 +338,37 @@ export function CalendarPage() {
           initial={form.initial}
           categories={categories}
           workspaceName={workspace.name}
-          lockRecurrence={form.mode === 'edit' && form.scope === 'this' && !!form.occurrence.event.recurrence_rule}
+          lockRecurrence={
+            (form.mode === 'edit' && form.scope === 'this' && !!form.occurrence.event.recurrence_rule) || !!editingExternal?.row.series_master_id
+          }
+          destinations={form.mode === 'create' ? destinations.filter((d) => d.kind === 'outlook' || canEdit) : undefined}
+          fixedDestination={
+            editingExternal
+              ? { id: editingExternal.source.id, label: `Outlook · ${editingExternal.source.label} · ${editingExternal.source.sublabel}`, kind: 'outlook' }
+              : undefined
+          }
           onSubmit={submitForm}
         />
       )}
+
+      <ConfirmDialog
+        open={!!confirmExternalDelete}
+        onOpenChange={(o) => !o && setConfirmExternalDelete(null)}
+        title="Excluir no Outlook?"
+        description={
+          confirmExternalDelete
+            ? `“${confirmExternalDelete.occurrence.event.title}” será excluído ${confirmExternalDelete.scope === 'series' ? '(a série inteira) ' : ''}na conta ${externalOf(confirmExternalDelete.occurrence)?.source.label ?? 'Outlook'}, inclusive no Outlook. Para apenas ocultar, desmarque a agenda nos filtros.`
+            : ''
+        }
+        confirmLabel="Excluir no Outlook"
+        destructive
+        onConfirm={async () => {
+          if (!confirmExternalDelete) return
+          const external = externalOf(confirmExternalDelete.occurrence)
+          if (external) await outlookService.deleteEvent(external.row, confirmExternalDelete.scope)
+          toast.success('Exclusão enviada ao Outlook.')
+        }}
+      />
 
       <CategoryManagerDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} workspaceId={workspace.id} categories={categories} />
     </div>

@@ -73,3 +73,22 @@ WCAG AA para texto). Para texto usamos `#6B6D66` (≥ 4,5:1). O valor original c
 - Enquanto o app está aberto, um agendador verifica alertas a cada 30 s: mostra um aviso no app e, com o app em
   segundo plano e permissão concedida, uma notificação do sistema via Service Worker. Itens não vistos ficam em
   "Atrasados" e no Dashboard.
+
+## Integração com o Outlook
+```
+App (PWA) ──JWT──▶ Edge Functions ──OAuth/Graph──▶ Microsoft
+   ▲                    │  tokens AES-GCM (schema private)
+   └── pull + Realtime ◀┘  connected_accounts / external_calendars / external_events (RLS)
+```
+- `supabase/functions/_shared/microsoft/`: núcleo **sem dependência do Deno** (OAuth, PKCE, cliente Graph com retry,
+  mapeamento, Delta Query, escrita, webhooks) — testado no Vitest. `runtime.ts` faz a ligação com Supabase/Deno.
+- **Delta Query** em `calendarView/delta` (janela de −90 a +365 dias; ocorrências já expandidas). A janela é
+  deslocada após 30 dias; 410 (estado expirado) recomeça a sincronização completa; páginas interrompidas por
+  tempo são retomadas pelo `next_link` salvo; ao concluir uma sincronização completa, eventos não vistos são
+  marcados como excluídos.
+- **Webhooks** só disparam o delta (nunca são fonte de verdade); `clientState` conferido em tempo constante.
+- **Escrita** (`outlook-write`): idempotente por `operation_id` (recibos no schema privado), `If-Match` com o
+  `changeKey` para detectar conflitos (412 → conflito na tela de resolução). No app, a escrita passa pela mesma
+  outbox offline (`entityType = outlook_event`).
+- **Origens**: cada calendário é uma origem com cor própria. Filtros: todas, só pessoal, só corporativa,
+  só My Planner ou seleção personalizada (persistida em `calendar_preferences`). Ocultar ≠ excluir.
