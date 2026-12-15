@@ -60,6 +60,10 @@ export const router = createBrowserRouter([
       },
       { path: '/convite/:token', ...page(() => import('@/modules/workspaces/InvitationPage'), (m) => m.InvitationPage) },
       { path: '/configuracoes', ...page(() => import('@/modules/settings/SettingsPage'), (m) => m.SettingsPage) },
+      {
+        path: '/configuracoes/contas',
+        ...page(() => import('@/modules/settings/ConnectedAccountsPage'), (m) => m.ConnectedAccountsPage),
+      },
       { path: '*', ...page(() => import('@/modules/shared/NotFoundPage'), (m) => m.NotFoundPage) },
         ],
       },

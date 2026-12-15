@@ -80,6 +80,7 @@ export class SyncEngine {
         await pull()
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e)
+        console.warn('Falha na reconciliação', e)
       }
     }
 

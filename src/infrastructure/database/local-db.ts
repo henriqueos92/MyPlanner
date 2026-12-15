@@ -1,7 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
   CategoryRow,
+  ConnectedAccountRow,
   EventRow,
+  ExternalCalendarRow,
+  ExternalEventRow,
   PlannerSettingsRow,
   ReminderRow,
   TaskRow,
@@ -32,6 +35,9 @@ export class PlannerLocalDb extends Dexie {
   events!: EntityTable<EventRow, 'id'>
   tasks!: EntityTable<TaskRow, 'id'>
   reminders!: EntityTable<ReminderRow, 'id'>
+  accounts!: EntityTable<ConnectedAccountRow, 'id'>
+  externalCalendars!: EntityTable<ExternalCalendarRow, 'id'>
+  externalEvents!: EntityTable<ExternalEventRow, 'id'>
 
   readonly userId: string
 
@@ -52,6 +58,12 @@ export class PlannerLocalDb extends Dexie {
       events: 'id, workspace_id, starts_at, recurrence_parent_id, updated_at',
       tasks: 'id, workspace_id, due_date, status, event_id, updated_at',
       reminders: 'id, workspace_id, remind_at, event_id, task_id, updated_at',
+    })
+    // v3 — Etapa 4: contas Outlook, calendários e eventos externos (cache para uso offline).
+    this.version(3).stores({
+      accounts: 'id',
+      externalCalendars: 'id, connected_account_id',
+      externalEvents: 'id, external_calendar_id, connected_account_id, starts_at, updated_at',
     })
   }
 }

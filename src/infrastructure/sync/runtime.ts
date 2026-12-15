@@ -9,6 +9,8 @@ import { getSupabase } from '@/infrastructure/supabase/client'
 import { ENTITIES, ENTITY_TYPES, type EntityType } from './entities'
 import { pullAll, purgeInaccessibleWorkspaces } from './puller'
 import { ConflictResolver } from './ConflictResolver'
+import { pullExternal } from './externalPuller'
+import { createOutlookTransport } from './OutlookTransport'
 import { createSupabaseTransport } from './SupabaseTransport'
 import { SyncEngine } from './SyncEngine'
 import { SyncQueue } from './SyncQueue'
@@ -23,12 +25,33 @@ let teardown: (() => void) | null = null
 let currentDb: PlannerLocalDb | null = null
 const transports = new Map<string, SyncTransport>()
 
+const OUTLOOK_INTERVAL_MS = 15 * 60_000
+let outlookRunning = false
+
+/**
+ * Pede ao backend uma sincronização incremental do Outlook ao abrir o app e a cada
+ * 15 minutos de uso (os webhooks cobrem mudanças entre esses momentos).
+ */
+async function maybeSyncOutlook(db: PlannerLocalDb): Promise<void> {
+  if (outlookRunning || (await db.accounts.count()) === 0) return
+  const last = (await db.meta.get('outlook-last-sync'))?.value as number | undefined
+  if (last && Date.now() - last < OUTLOOK_INTERVAL_MS) return
+  outlookRunning = true
+  try {
+    await db.meta.put({ key: 'outlook-last-sync', value: Date.now() })
+    const { error } = await getSupabase().functions.invoke('outlook-sync', { body: {} })
+    if (!error) await pullExternal(db)
+  } finally {
+    outlookRunning = false
+  }
+}
+
 /** Realtime só avisa que algo mudou; os dados vêm da reconciliação (com RLS). */
 function subscribeRealtime(onChange: () => void): RealtimeChannel | null {
   try {
     const channel = getSupabase().channel('planner-changes')
-    for (const type of ENTITY_TYPES) {
-      channel.on('postgres_changes', { event: '*', schema: 'public', table: ENTITIES[type].remote }, onChange)
+    for (const table of [...ENTITY_TYPES.map((t) => ENTITIES[t].remote), 'external_events', 'external_calendars', 'connected_accounts']) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, onChange)
     }
     channel.subscribe()
     return channel
@@ -50,6 +73,7 @@ export async function startSyncRuntime(userId: string): Promise<void> {
   queue = new SyncQueue(db)
   const transport = createSupabaseTransport(db)
   for (const type of ENTITY_TYPES) transports.set(type, transport)
+  transports.set('outlook_event', createOutlookTransport(db))
   await queue.recoverInterrupted()
   void requestPersistentStorage()
 
@@ -59,7 +83,7 @@ export async function startSyncRuntime(userId: string): Promise<void> {
     transports,
     isOnline: () => navigator.onLine,
     onStatus: (s) => status.set(s),
-    pullers: [() => pullAll(db)],
+    pullers: [() => pullAll(db), () => pullExternal(db), () => maybeSyncOutlook(db)],
   })
 
   const run = () => void engine?.sync()

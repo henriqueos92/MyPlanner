@@ -48,8 +48,11 @@ export function SyncIssues() {
     )
     return Promise.all(
       ops.map(async (op) => {
-        const local = (await localTable(db, op.entityType as EntityType).get(op.entityId)) as Record<string, unknown> | undefined
-        const title = String(local?.title ?? local?.name ?? op.payload.title ?? op.payload.name ?? 'Sem título')
+        const local = (op.entityType === 'outlook_event'
+          ? await db.externalEvents.get(op.entityId)
+          : await localTable(db, op.entityType as EntityType).get(op.entityId)) as Record<string, unknown> | undefined
+        const input = op.payload.input as { title?: string } | undefined
+        const title = String(local?.title ?? local?.name ?? input?.title ?? op.payload.title ?? op.payload.name ?? 'Sem título')
         return { op, title, localValue: local }
       }),
     )
@@ -82,7 +85,7 @@ export function SyncIssues() {
           return (
             <div key={op.operationId} className="flex flex-col gap-2 rounded-md border border-border p-3">
               <p className="text-sm font-medium">
-                {ENTITY_LABEL[op.entityType as EntityType] ?? op.entityType}: {title}
+                {op.entityType === 'outlook_event' ? 'Evento do Outlook' : (ENTITY_LABEL[op.entityType as EntityType] ?? op.entityType)}: {title}
               </p>
               <p className="text-xs text-fg-muted">{op.error}</p>
               {op.status === 'conflict' && remote && changed.length > 0 && (

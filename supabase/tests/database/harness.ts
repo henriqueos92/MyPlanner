@@ -88,6 +88,11 @@ export class TestDb {
     await this.pg.exec(`reset role; select set_config('request.jwt.claims', '', false);`)
   }
 
+  /** Backend (Edge Functions com a service role key). */
+  async asService(): Promise<void> {
+    await this.pg.exec(`reset role; select set_config('request.jwt.claims', '{"role":"service_role"}', false); set role service_role;`)
+  }
+
   async asAnon(): Promise<void> {
     await this.pg.exec(`reset role; select set_config('request.jwt.claims', '{"role":"anon"}', false); set role anon;`)
   }

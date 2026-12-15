@@ -12,6 +12,7 @@ export interface MockState {
   user: { id: string; email: string; name: string }
   tables: Record<string, Record<string, unknown>[]>
   rpcCalls: { fn: string; body: Record<string, unknown> }[]
+  functionCalls: { name: string; body: Record<string, unknown> }[]
   offline: boolean
 }
 
@@ -34,6 +35,7 @@ export function createMockState(): MockState {
     user,
     offline: false,
     rpcCalls: [],
+    functionCalls: [],
     tables: {
       workspaces: [
         {
@@ -60,6 +62,10 @@ export function createMockState(): MockState {
       planner_tasks: [],
       reminders: [],
       workspace_invitations: [],
+      connected_accounts: [],
+      external_calendars: [],
+      external_events: [],
+      calendar_preferences: [],
     },
   }
 }
@@ -151,7 +157,116 @@ export async function installMockBackend(page: Page, state: MockState): Promise<
     }
 
     if (path.startsWith('/auth/v1/logout')) return route.fulfill({ status: 204 })
-    if (path.startsWith('/functions/v1/')) return json(route, { error: 'not found' }, 404)
+    if (path.startsWith('/functions/v1/')) {
+      const name = path.split('/').pop()!
+      const body = (req.postDataJSON() ?? {}) as Record<string, unknown>
+      state.functionCalls.push({ name, body })
+      return handleFunction(route, state, name, body)
+    }
     return route.fulfill({ status: 404, body: '' })
   })
+}
+
+/** Edge Functions simuladas (Outlook). */
+function handleFunction(route: Route, state: MockState, name: string, body: Record<string, unknown>) {
+  const t = state.tables
+  switch (name) {
+    case 'microsoft-auth':
+      return json(route, { url: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=e2e' })
+    case 'outlook-sync':
+      return json(route, { results: t.connected_accounts.map((a) => ({ accountId: a.id, ok: true, calendars: [] })) })
+    case 'outlook-disconnect': {
+      const id = body.account_id
+      t.connected_accounts = t.connected_accounts.filter((a) => a.id !== id)
+      t.external_calendars = t.external_calendars.filter((c) => c.connected_account_id !== id)
+      t.external_events = t.external_events.filter((e) => e.connected_account_id !== id)
+      return json(route, { ok: true })
+    }
+    case 'outlook-write': {
+      const now = new Date().toISOString()
+      if (body.action === 'create') {
+        const cal = t.external_calendars.find((c) => c.id === body.calendar_id)
+        if (!cal?.can_edit) return json(route, { status: 'rejected', message: 'Somente leitura' }, 403)
+        const input = body.input as Record<string, unknown>
+        const event = {
+          id: crypto.randomUUID(),
+          user_id: state.user.id,
+          connected_account_id: cal.connected_account_id,
+          external_calendar_id: cal.id,
+          provider: 'microsoft',
+          external_event_id: `AAMk-${crypto.randomUUID()}`,
+          series_master_id: null,
+          ical_uid: null,
+          event_type: 'singleInstance',
+          title: input.title,
+          location: input.location,
+          description: input.description,
+          starts_at: input.startsAt,
+          ends_at: input.endsAt,
+          all_day: input.allDay,
+          timezone: 'UTC',
+          is_cancelled: false,
+          show_as: 'busy',
+          organizer: null,
+          attendees: [],
+          web_link: 'https://outlook.office.com/calendar/item/e2e',
+          online_meeting_url: null,
+          change_key: 'ck1',
+          original_updated_at: now,
+          sync_status: 'synced',
+          created_at: now,
+          updated_at: now,
+          version: 1,
+          deleted_at: null,
+        }
+        t.external_events.push(event)
+        return json(route, { status: 'applied', event })
+      }
+      const ev = t.external_events.find((e) => e.id === body.event_id)
+      if (!ev) return json(route, { status: 'rejected', message: 'Evento não encontrado' }, 404)
+      if (body.action === 'delete') {
+        ev.deleted_at = now
+        ev.updated_at = now
+        return json(route, { status: 'applied' })
+      }
+      const input = body.input as Record<string, unknown>
+      Object.assign(ev, { title: input.title, location: input.location, starts_at: input.startsAt, ends_at: input.endsAt, updated_at: now })
+      return json(route, { status: 'applied', event: ev })
+    }
+    default:
+      return json(route, { error: 'not found' }, 404)
+  }
+}
+
+/** Duas contas: pessoal (leitura e escrita) e corporativa (somente leitura), com eventos hoje. */
+export function seedOutlook(state: MockState) {
+  const now = new Date().toISOString()
+  const at = (h: number) => {
+    const d = new Date()
+    d.setHours(h, 0, 0, 0)
+    return d.toISOString()
+  }
+  const acc = (id: string, kind: 'personal' | 'work', label: string, canWrite: boolean) => ({
+    id, user_id: state.user.id, provider: 'microsoft', provider_account_id: id, tenant_id: null, email: `${id}@exemplo.com`,
+    display_name: label, label, account_kind: kind, color: kind === 'personal' ? '#BBC9D2' : '#A3B5A5', scopes: [], can_write: canWrite,
+    status: 'active', last_error: null, last_synced_at: now, created_at: now, updated_at: now, version: 1,
+  })
+  const cal = (id: string, accountId: string, color: string, canEdit: boolean) => ({
+    id, user_id: state.user.id, connected_account_id: accountId, external_calendar_id: `ext-${id}`, name: 'Calendário', color,
+    provider_color: null, owner_email: '', is_default: true, can_edit: canEdit, is_selected: true, sync_status: 'ok', sync_error: null,
+    last_synced_at: now, created_at: now, updated_at: now, version: 1,
+  })
+  const ev = (id: string, accountId: string, calendarId: string, title: string, h: number) => ({
+    id, user_id: state.user.id, connected_account_id: accountId, external_calendar_id: calendarId, provider: 'microsoft',
+    external_event_id: `AAMk-${id}`, series_master_id: null, ical_uid: null, event_type: 'singleInstance', title, location: '',
+    description: '', starts_at: at(h), ends_at: at(h + 1), all_day: false, timezone: 'UTC', is_cancelled: false, show_as: 'busy',
+    organizer: null, attendees: [], web_link: `https://outlook.office.com/calendar/item/${id}`, online_meeting_url: null,
+    change_key: 'ck', original_updated_at: now, sync_status: 'synced', created_at: now, updated_at: now, version: 1, deleted_at: null,
+  })
+  state.tables.connected_accounts = [acc('acc-p', 'personal', 'Outlook pessoal', true), acc('acc-w', 'work', 'Empresa', false)]
+  state.tables.external_calendars = [cal('cal-p', 'acc-p', '#BBC9D2', true), cal('cal-w', 'acc-w', '#A3B5A5', false)]
+  state.tables.external_events = [
+    ev('ev-p', 'acc-p', 'cal-p', 'Dentista', 9),
+    ev('ev-w', 'acc-w', 'cal-w', 'Reunião de diretoria', 11),
+  ]
 }

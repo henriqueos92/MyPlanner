@@ -3,18 +3,24 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
-import type { CategoryRow } from '@/infrastructure/supabase/database.types'
+import type { CategoryRow, SourceMode } from '@/infrastructure/supabase/database.types'
+import { NativeSelect } from '@/components/ui/select'
+import { isSourceVisible, SOURCE_MODE_LABEL, type CalendarSource } from '../lib/sources'
+import { Link } from 'react-router'
 import { useCalendarPrefs } from '@/stores/calendarPrefsStore'
-import { PLANNER_COLOR } from '../lib/colors'
 
 interface Props {
   categories: CategoryRow[]
+  sources: CalendarSource[]
   onManageCategories: () => void
 }
 
-export function CalendarFilters({ categories, onManageCategories }: Props) {
+export function CalendarFilters({ categories, sources, onManageCategories }: Props) {
   const prefs = useCalendarPrefs()
-  const activeFilters = prefs.hiddenCategoryIds.length + (prefs.hideUncategorized ? 1 : 0)
+  const activeFilters = prefs.hiddenCategoryIds.length + (prefs.hideUncategorized ? 1 : 0) + (prefs.sourceMode !== 'all' ? 1 : 0)
+  const hasOutlook = sources.some((s) => s.kind === 'outlook')
+  const hasPersonal = sources.some((s) => s.accountKind === 'personal')
+  const hasWork = sources.some((s) => s.accountKind === 'work')
   const eventCategories = categories.filter((c) => c.kind !== 'task')
 
   return (
@@ -31,12 +37,46 @@ export function CalendarFilters({ categories, onManageCategories }: Props) {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="flex flex-col gap-3">
-        <div>
-          <p className="mb-1 text-xs font-medium text-fg-muted">Agendas</p>
-          <p className="flex items-center gap-2 text-sm">
-            <span className="size-3 rounded-full" style={{ backgroundColor: PLANNER_COLOR }} aria-hidden /> My Planner
-          </p>
-          <p className="mt-1 text-xs text-fg-muted">Contas Outlook poderão ser conectadas na Etapa 4.</p>
+        <div className="flex flex-col gap-1.5">
+          <p className="text-xs font-medium text-fg-muted">Agendas exibidas</p>
+          {hasOutlook && (
+            <NativeSelect
+              aria-label="Filtro de agendas"
+              value={prefs.sourceMode}
+              onChange={(e) => prefs.set({ sourceMode: e.target.value as SourceMode })}
+              className="h-10"
+            >
+              {(Object.keys(SOURCE_MODE_LABEL) as SourceMode[])
+                .filter((m) => (m !== 'personal' || hasPersonal) && (m !== 'work' || hasWork))
+                .map((m) => (
+                  <option key={m} value={m}>
+                    {SOURCE_MODE_LABEL[m]}
+                  </option>
+                ))}
+            </NativeSelect>
+          )}
+          <ul className="flex flex-col">
+            {sources.map((s) => (
+              <li key={s.id}>
+                <label className="flex items-center text-sm">
+                  <Checkbox
+                    checked={isSourceVisible(prefs.sourceMode, prefs.hiddenSourceIds, s)}
+                    onChange={() => prefs.toggleSource(s.id, sources)}
+                    color={s.color}
+                    className="-ml-3"
+                    disabled={!hasOutlook}
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate">{s.label}</span>
+                    <span className="block truncate text-xs text-fg-muted">{s.sublabel}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <Link to="/configuracoes/contas" className="text-sm font-medium text-primary hover:underline">
+            {hasOutlook ? 'Gerenciar contas conectadas' : 'Conectar Outlook'}
+          </Link>
         </div>
         <div>
           <p className="mb-1 text-xs font-medium text-fg-muted">Categorias exibidas</p>

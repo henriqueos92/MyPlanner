@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { useSyncLabel } from '@/components/navigation/useSyncLabel'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -108,6 +108,18 @@ export function SettingsPage() {
             </form>
           )}
         </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-4">
+          <div>
+            <CardTitle>Contas conectadas</CardTitle>
+            <CardDescription>Outlook pessoal e corporativo: calendários, cores e permissões.</CardDescription>
+          </div>
+          <Button asChild variant="outline">
+            <Link to="/configuracoes/contas">Gerenciar</Link>
+          </Button>
+        </CardHeader>
       </Card>
 
       <Card>
