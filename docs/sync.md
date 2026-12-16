@@ -32,6 +32,12 @@ paginando por (`updated_at`, `id`). Tombstones (`deleted_at`) são recebidos par
 outro dispositivo não “ressuscitem”. Registros com operações locais pendentes não são sobrescritos e uma
 versão remota mais antiga nunca substitui a local. O Realtime só dispara a reconciliação (não é fonte de verdade).
 
+## Lotes e restauração
+- Operações consecutivas para o mesmo transporte são enviadas juntas (`apply_operations`, até 100), mantendo a
+  ordem e o resultado individual de cada uma (recibo, conflito, rejeição).
+- `restore` desfaz uma exclusão lógica sem criar outro registro (ex.: desfazer a borracha).
+- Envio de imagens: operação `media_upload` na mesma outbox (retenta com backoff; 409 = já enviada).
+
 ## Conflitos
 Em **Configurações** aparecem as alterações que precisam de decisão, com a comparação campo a campo:
 - **Manter minha versão:** reenvia sobre a versão do servidor (e reencadeia as operações seguintes).

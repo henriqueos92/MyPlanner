@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { getLocalDb, hasLocalDb } from '@/infrastructure/database/local-db'
 import { localTable } from '@/infrastructure/database/tables'
-import { ENTITY_LABEL, type EntityType } from '@/infrastructure/sync/entities'
+import { ENTITIES, ENTITY_LABEL, type EntityType } from '@/infrastructure/sync/entities'
 import { getConflictResolver, requestSync } from '@/infrastructure/sync/runtime'
 import { MAX_ATTEMPTS } from '@/infrastructure/sync/SyncQueue'
 import type { OutboxOperation } from '@/infrastructure/sync/types'
@@ -50,7 +50,9 @@ export function SyncIssues() {
       ops.map(async (op) => {
         const local = (op.entityType === 'outlook_event'
           ? await db.externalEvents.get(op.entityId)
-          : await localTable(db, op.entityType as EntityType).get(op.entityId)) as Record<string, unknown> | undefined
+          : op.entityType in ENTITIES
+            ? await localTable(db, op.entityType as EntityType).get(op.entityId)
+            : undefined) as Record<string, unknown> | undefined
         const input = op.payload.input as { title?: string } | undefined
         const title = String(local?.title ?? local?.name ?? input?.title ?? op.payload.title ?? op.payload.name ?? 'Sem título')
         return { op, title, localValue: local }
@@ -85,7 +87,7 @@ export function SyncIssues() {
           return (
             <div key={op.operationId} className="flex flex-col gap-2 rounded-md border border-border p-3">
               <p className="text-sm font-medium">
-                {op.entityType === 'outlook_event' ? 'Evento do Outlook' : (ENTITY_LABEL[op.entityType as EntityType] ?? op.entityType)}: {title}
+                {op.entityType === 'outlook_event' ? 'Evento do Outlook' : op.entityType === 'media_upload' ? 'Envio de imagem' : (ENTITY_LABEL[op.entityType as EntityType] ?? op.entityType)}: {title}
               </p>
               <p className="text-xs text-fg-muted">{op.error}</p>
               {op.status === 'conflict' && remote && changed.length > 0 && (

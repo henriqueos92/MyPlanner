@@ -16,7 +16,7 @@ Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e s
 | 2. Fundação (design system, auth, workspaces, RLS, base offline, PWA) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 3. Dashboard, agenda, tarefas, lembretes (offline-first) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 4. Outlook (Microsoft Graph, várias contas) | ✅ implementada — requer [registro no Entra](docs/microsoft-entra.md) |
-| 5. Cadernos e canvas | ⏳ |
+| 5. Cadernos e escrita manual (Apple Pencil) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 6. Offline completo (reconciliação e conflitos) | ⏳ |
 
 ## Stack

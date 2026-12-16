@@ -143,6 +143,55 @@ export type ReminderRow = Audit & {
   completed_at: string | null
 }
 
+export type PageBackgroundKind = 'blank' | 'lined' | 'grid' | 'dotted'
+
+export type NotebookRow = Audit & {
+  id: string
+  workspace_id: string
+  title: string
+  description: string
+  color: string
+  category_id: string | null
+  sort_order: number
+}
+
+export type NotebookPageRow = Audit & {
+  id: string
+  workspace_id: string
+  notebook_id: string
+  title: string
+  body: string
+  background: PageBackgroundKind
+  width: number
+  height: number
+  sort_order: number
+}
+
+export type NotebookStrokeRow = Audit & {
+  id: string
+  workspace_id: string
+  page_id: string
+  tool: 'pen' | 'highlighter' | 'eraser'
+  color: string
+  width: number
+  points: [number, number, number, number][]
+  sort_order: number
+}
+
+export type NotebookItemRow = Audit & {
+  id: string
+  workspace_id: string
+  page_id: string
+  kind: 'image'
+  storage_path: string
+  mime_type: string
+  x: number
+  y: number
+  w: number
+  h: number
+  sort_order: number
+}
+
 export type AccountKind = 'personal' | 'work'
 
 export type ConnectedAccountRow = {
@@ -261,6 +310,10 @@ export type Database = {
       planner_events: Table<EventRow, NoWrite, NoWrite>
       planner_tasks: Table<TaskRow, NoWrite, NoWrite>
       reminders: Table<ReminderRow, NoWrite, NoWrite>
+      notebooks: Table<NotebookRow, NoWrite, NoWrite>
+      notebook_pages: Table<NotebookPageRow, NoWrite, NoWrite>
+      notebook_strokes: Table<NotebookStrokeRow, NoWrite, NoWrite>
+      notebook_items: Table<NotebookItemRow, NoWrite, NoWrite>
       connected_accounts: Table<ConnectedAccountRow, NoWrite, Partial<Pick<ConnectedAccountRow, 'label' | 'account_kind' | 'color'>>>
       external_calendars: Table<ExternalCalendarRow, NoWrite, Partial<Pick<ExternalCalendarRow, 'color' | 'is_selected'>>>
       external_events: Table<ExternalEventRow, NoWrite, NoWrite>
@@ -294,6 +347,10 @@ export type Database = {
       }
       accept_workspace_invitation: { Args: { p_token: string }; Returns: string }
       revoke_workspace_invitation: { Args: { p_invitation_id: string }; Returns: undefined }
+      apply_operations: {
+        Args: { p_operations: Record<string, unknown>[] }
+        Returns: ApplyOperationResult[]
+      }
       apply_operation: {
         Args: {
           p_operation_id: string

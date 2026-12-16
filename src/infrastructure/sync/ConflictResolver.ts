@@ -107,11 +107,20 @@ export class ConflictResolver {
 
   /** Descarta uma alteração rejeitada e restaura o estado do servidor (ou remove, se não existir lá). */
   async discard(op: OutboxOperation): Promise<void> {
-    const remote = op.entityType === 'outlook_event' ? null : await this.fetchRemote(op.entityType as EntityType, op.entityId)
+    const remote = op.entityType === 'outlook_event' || op.entityType === 'media_upload' ? null : await this.fetchRemote(op.entityType as EntityType, op.entityId)
     await this.replaceWithRemote(op, remote, 'discard')
   }
 
   private async replaceWithRemote(op: OutboxOperation, remote: Record<string, unknown> | null, decision: ConflictDecision) {
+    if (op.entityType === 'media_upload') {
+      // Envio de imagem descartado: remove o arquivo local e a pendência (o item some na próxima reconciliação).
+      await this.db.transaction('rw', this.db.outbox, this.db.media, this.db.meta, async () => {
+        await this.db.outbox.delete(op.operationId)
+        await this.db.media.delete(op.entityId)
+        await log(this.db, op, decision)
+      })
+      return
+    }
     if (op.entityType === 'outlook_event') {
       await this.db.transaction('rw', this.db.outbox, this.db.externalEvents, this.db.meta, async () => {
         const ops = await this.db.outbox.where('entityId').equals(op.entityId).toArray()

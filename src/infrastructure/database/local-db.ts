@@ -5,6 +5,10 @@ import type {
   EventRow,
   ExternalCalendarRow,
   ExternalEventRow,
+  NotebookItemRow,
+  NotebookPageRow,
+  NotebookRow,
+  NotebookStrokeRow,
   PlannerSettingsRow,
   ReminderRow,
   TaskRow,
@@ -13,6 +17,17 @@ import type {
   WorkspaceRow,
 } from '@/infrastructure/supabase/database.types'
 import type { OutboxOperation } from '@/infrastructure/sync/types'
+
+/** Arquivo de imagem guardado no dispositivo (enviado ao Storage pela outbox; também cache). */
+export interface MediaEntry {
+  id: string // = notebook_items.id
+  path: string
+  mime: string
+  /** Bytes da imagem. ArrayBuffer (e não Blob): o Safari pode recusar Blob no IndexedDB. */
+  data: ArrayBuffer
+  uploaded: boolean
+  cachedAt: string
+}
 
 export interface MetaEntry {
   key: string
@@ -38,6 +53,11 @@ export class PlannerLocalDb extends Dexie {
   accounts!: EntityTable<ConnectedAccountRow, 'id'>
   externalCalendars!: EntityTable<ExternalCalendarRow, 'id'>
   externalEvents!: EntityTable<ExternalEventRow, 'id'>
+  notebooks!: EntityTable<NotebookRow, 'id'>
+  pages!: EntityTable<NotebookPageRow, 'id'>
+  strokes!: EntityTable<NotebookStrokeRow, 'id'>
+  items!: EntityTable<NotebookItemRow, 'id'>
+  media!: EntityTable<MediaEntry, 'id'>
 
   readonly userId: string
 
@@ -64,6 +84,14 @@ export class PlannerLocalDb extends Dexie {
       accounts: 'id',
       externalCalendars: 'id, connected_account_id',
       externalEvents: 'id, external_calendar_id, connected_account_id, starts_at, updated_at',
+    })
+    // v4 — Etapa 5: cadernos, páginas, traços, imagens e arquivos locais.
+    this.version(4).stores({
+      notebooks: 'id, workspace_id, updated_at',
+      pages: 'id, workspace_id, notebook_id, updated_at',
+      strokes: 'id, workspace_id, page_id, updated_at',
+      items: 'id, workspace_id, page_id, updated_at',
+      media: 'id, uploaded',
     })
   }
 }

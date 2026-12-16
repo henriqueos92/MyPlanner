@@ -42,6 +42,13 @@
 - Webhook: valida `clientState`; a manutenção agendada exige `CRON_SECRET`.
 - Desconectar remove tokens, assinaturas, calendários e eventos importados **daquela** conta (cascata).
 
+## Cadernos e Storage (migration `20261217090000_notebooks.sql`)
+- Mesmas regras do conteúdo: membros leem, editor+ escreve, sem DELETE físico, `workspace_id` imutável.
+- Página não muda de caderno; traço/imagem não mudam de página; referências validadas no mesmo workspace.
+- Bucket `notebook-media` **privado**, limitado a imagens (JPEG, PNG, WebP, GIF) de até 10 MB. Caminho
+  `<workspace_id>/<page_id>/<arquivo>`; policies do Storage exigem ser membro (leitura) ou editor (envio/remoção)
+  do workspace do caminho. Caminhos inválidos são recusados.
+
 ## Convites
 - Token aleatório de 256 bits retornado **uma única vez**; o banco guarda só o hash SHA-256.
 - Expira em 7 dias, uso único, revogável, e só é aceito pelo **mesmo e-mail** autenticado.
