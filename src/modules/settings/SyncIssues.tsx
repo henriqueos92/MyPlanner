@@ -29,12 +29,23 @@ const FIELD_LABEL: Record<string, string> = {
   remind_at: 'Data',
   location: 'Local',
   name: 'Nome',
+  body: 'Anotações',
+  description: 'Descrição',
+  notes: 'Observações',
+  color: 'Cor',
+  background: 'Fundo',
+  recurrence_rule: 'Repetição',
+  due_time: 'Hora',
+  all_day: 'Dia inteiro',
+  completed_at: 'Concluído em',
 }
 
 function display(v: unknown): string {
   if (v === null || v === undefined || v === '') return '—'
+  if (typeof v === 'boolean') return v ? 'Sim' : 'Não'
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return new Date(v).toLocaleString('pt-BR')
-  return String(v)
+  const text = String(v)
+  return text.length > 160 ? `${text.slice(0, 160)}…` : text
 }
 
 /** Lista conflitos e falhas permanentes de sincronização, com decisão explícita do usuário. */
@@ -103,8 +114,8 @@ export function SyncIssues() {
                     {changed.map((k) => (
                       <tr key={k} className="border-t border-border">
                         <td className="py-1 pr-2">{FIELD_LABEL[k]}</td>
-                        <td className="py-1 pr-2">{display(op.payload[k])}</td>
-                        <td className="py-1">{display(remote[k])}</td>
+                        <td className="whitespace-pre-wrap break-words py-1 pr-2 align-top">{display(op.payload[k])}</td>
+                        <td className="whitespace-pre-wrap break-words py-1 align-top">{display(remote[k])}</td>
                       </tr>
                     ))}
                   </tbody>

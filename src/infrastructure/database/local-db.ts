@@ -108,6 +108,12 @@ export function openLocalDb(userId: string): PlannerLocalDb {
   if (current && current.userId === userId) return current
   current?.close()
   current = new PlannerLocalDb(userId)
+  // Outra aba abriu uma versão mais nova do banco (app atualizado): fecha e pede recarga.
+  current.on('versionchange', () => {
+    current?.close()
+    window.dispatchEvent(new CustomEvent('my-planner:db-outdated'))
+    return false
+  })
   return current
 }
 

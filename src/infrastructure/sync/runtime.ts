@@ -77,21 +77,32 @@ export async function startSyncRuntime(userId: string): Promise<void> {
   transports.set('outlook_event', createOutlookTransport(db))
   transports.set('media_upload', createMediaTransport(db))
   await queue.recoverInterrupted()
+  await queue.resetBackoff()
   void requestPersistentStorage()
 
   const status = useSyncStatus.getState()
+  const initialDone = !!(await db.meta.get('initial-sync-done'))
+  status.set({ initialSync: !initialDone })
   engine = new SyncEngine({
     queue,
     transports,
     isOnline: () => navigator.onLine,
-    onStatus: (s) => status.set(s),
+    onStatus: (s) => {
+      status.set(s)
+      // Primeira carga concluída: a partir daqui o dispositivo funciona offline.
+      if (s.lastSyncedAt && useSyncStatus.getState().initialSync) {
+        void db.meta.put({ key: 'initial-sync-done', value: s.lastSyncedAt })
+        status.set({ initialSync: false })
+      }
+    },
     pullers: [() => pullAll(db), () => pullExternal(db), () => maybeSyncOutlook(db)],
+    lockName: `my-planner-sync:${userId}`,
   })
 
   const run = () => void engine?.sync()
   const onOnline = () => {
     useSyncStatus.getState().set({ online: true })
-    run()
+    void queue?.resetBackoff().finally(run)
   }
   const onOffline = () => useSyncStatus.getState().set({ online: false, phase: 'offline' })
   const onVisible = () => {
@@ -127,11 +138,20 @@ export function stopSyncRuntime(): void {
   currentDb = null
   transports.clear()
   closeLocalDb()
-  useSyncStatus.getState().set({ phase: 'idle', pending: 0, failed: 0, conflicts: 0, lastError: null, lastSyncedAt: null })
+  useSyncStatus.getState().set({ phase: 'idle', pending: 0, failed: 0, conflicts: 0, lastError: null, lastSyncedAt: null, initialSync: false })
 }
 
 export function registerSyncTransport(entityType: string, transport: SyncTransport): void {
   transports.set(entityType, transport)
+}
+
+/** Recoloca na fila todas as operações com falha definitiva (decisão do usuário). */
+export async function retryFailedOperations(): Promise<number> {
+  if (!queue) return 0
+  const failed = await queue.byStatus('failed')
+  for (const op of failed) await queue.retry(op.operationId)
+  void engine?.sync()
+  return failed.length
 }
 
 export async function purgeWorkspacesExcept(workspaceIds: string[]): Promise<void> {

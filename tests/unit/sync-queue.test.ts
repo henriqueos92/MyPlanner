@@ -167,3 +167,61 @@ describe('isolamento do banco local por usuário', () => {
     expect(() => openLocalDb('../../etc')).toThrow()
   })
 })
+
+describe('várias abas', () => {
+  it('com o lock ocupado por outra aba, não envia nada', async () => {
+    const original = navigator.locks
+    let calls = 0
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { request: async (_n: string, _o: unknown, cb: (lock: unknown) => Promise<void>) => cb(null) },
+    })
+    try {
+      await queue.enqueue(input())
+      const engine = new SyncEngine({
+        queue,
+        transports: new Map([['task', { push: async () => (calls++, { status: 'applied' as const }) }]]),
+        isOnline: () => true,
+        lockName: 'teste',
+      })
+      await engine.sync()
+      expect(calls).toBe(0)
+      expect(await db.outbox.count()).toBe(1)
+    } finally {
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: original })
+    }
+  })
+
+  it('com o lock livre, sincroniza normalmente', async () => {
+    const original = navigator.locks
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { request: async (_n: string, _o: unknown, cb: (lock: unknown) => Promise<void>) => cb({ name: 'teste' }) },
+    })
+    try {
+      await queue.enqueue(input())
+      const engine = new SyncEngine({
+        queue,
+        transports: new Map([['task', { push: async () => ({ status: 'applied' as const }) }]]),
+        isOnline: () => true,
+        lockName: 'teste',
+      })
+      await engine.sync()
+      expect(await db.outbox.count()).toBe(0)
+    } finally {
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: original })
+    }
+  })
+})
+
+describe('reconexão', () => {
+  it('zera o backoff das falhas transitórias, mas não das definitivas', async () => {
+    const t = await queue.enqueue(input())
+    const p = await queue.enqueue(input())
+    await queue.markFailed(t.operationId, 'rede')
+    await queue.markFailed(p.operationId, 'inválido', true)
+    expect((await queue.ready()).length).toBe(0)
+    expect(await queue.resetBackoff()).toBe(1)
+    expect((await queue.ready()).map((o) => o.operationId)).toEqual([t.operationId])
+  })
+})

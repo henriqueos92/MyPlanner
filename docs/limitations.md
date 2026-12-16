@@ -48,6 +48,12 @@
   do PencilKit não estão disponíveis na web.
 - Testado com eventos de caneta simulados no WebKit; validar a sensação de escrita num iPad real.
 
+## Pendências da Etapa 6
+- Os cenários de dois dispositivos, conflito e reconexão foram validados com backend **simulado** e o WebKit
+  do Playwright; falta repetir com Supabase real e com um iPad e um iPhone de verdade.
+- A exportação inclui os dados e a referência das imagens, não os arquivos de imagem; ainda não há importação.
+- Sem sincronização em segundo plano (Background Sync não existe no iPadOS/Safari).
+
 ## Limitações de plataforma (iPadOS/Safari)
 - PWA não acessa PencilKit; a escrita usará Pointer Events (pressão e inclinação são suportadas).
 - Sem sincronização em segundo plano; o app sincroniza ao abrir, ao reconectar e durante o uso.
