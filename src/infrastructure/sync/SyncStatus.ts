@@ -10,6 +10,8 @@ export interface SyncStatusState {
   conflicts: number
   lastSyncedAt: string | null
   lastError: string | null
+  /** Primeira sincronização deste usuário neste dispositivo ainda em andamento. */
+  initialSync: boolean
   set: (patch: Partial<Omit<SyncStatusState, 'set'>>) => void
 }
 
@@ -21,5 +23,6 @@ export const useSyncStatus = create<SyncStatusState>((set) => ({
   conflicts: 0,
   lastSyncedAt: null,
   lastError: null,
+  initialSync: false,
   set: (patch) => set(patch),
 }))

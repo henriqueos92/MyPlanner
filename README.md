@@ -17,7 +17,7 @@ Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e s
 | 3. Dashboard, agenda, tarefas, lembretes (offline-first) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 4. Outlook (Microsoft Graph, várias contas) | ✅ implementada — requer [registro no Entra](docs/microsoft-entra.md) |
 | 5. Cadernos e escrita manual (Apple Pencil) | ✅ implementada — veja [pendências](docs/limitations.md) |
-| 6. Offline completo (reconciliação e conflitos) | ⏳ |
+| 6. Offline completo (várias abas, reconexão, conflitos, dois dispositivos) | ✅ implementada — veja [pendências](docs/limitations.md) |
 
 ## Stack
 

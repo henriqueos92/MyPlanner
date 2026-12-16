@@ -45,6 +45,22 @@ Em **Configurações** aparecem as alterações que precisam de decisão, com a 
 - Falhas definitivas (ex.: validação): **Tentar novamente** ou **Descartar alteração** (com confirmação).
 Toda decisão é registrada localmente (`conflict-log`).
 
+## Várias abas e reconexão
+- **Web Locks** (`my-planner-sync:<userId>`): só uma aba sincroniza por vez; as outras apenas atualizam a tela
+  (o IndexedDB é compartilhado e o `useLiveQuery` reage às mudanças de qualquer aba).
+- Se outra aba abrir uma versão mais nova do banco local (app atualizado), esta aba fecha a conexão e pede
+  para recarregar — sem perder dados.
+- **Ao reconectar** (e ao abrir o app), falhas transitórias têm o backoff zerado e são reenviadas na hora;
+  falhas definitivas continuam aguardando a decisão do usuário.
+
+## Primeira carga
+Num dispositivo novo, um aviso indica que os dados estão sendo preparados para uso offline; ao concluir a
+primeira sincronização, o dispositivo passa a funcionar sem internet.
+
+## Exportação
+Configurações → Exportar meus dados gera um JSON com o que está sincronizado neste dispositivo (sem tokens;
+imagens aparecem como referência ao arquivo).
+
 ## Leitura offline
 Workspaces, perfil, preferências, membros (para responsáveis) e todo o conteúdo dos workspaces ficam no
 IndexedDB. Ao perder acesso a um workspace, seus dados locais são removidos na próxima carga online

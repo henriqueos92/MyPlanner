@@ -121,6 +121,18 @@ export class SyncQueue {
     await this.db.outbox.delete(operationId)
   }
 
+  /**
+   * Conexão restabelecida: falhas transitórias (ainda abaixo do limite) podem ser
+   * reenviadas imediatamente, sem esperar o backoff acumulado durante a queda.
+   */
+  async resetBackoff(): Promise<number> {
+    return this.db.outbox
+      .where('status')
+      .equals('failed')
+      .filter((op) => op.attempts < MAX_ATTEMPTS)
+      .modify({ nextAttemptAt: null })
+  }
+
   /** Operações interrompidas (app fechado durante o envio) voltam para pending. */
   async recoverInterrupted(): Promise<number> {
     return this.db.outbox.where('status').equals('processing').modify({ status: 'pending' })

@@ -11,6 +11,11 @@ export interface SyncEngineOptions {
   onStatus?: (status: SyncRunStatus) => void
   /** Hooks de pull/reconciliação executados após o push. */
   pullers?: Array<() => Promise<void>>
+  /**
+   * Nome do Web Lock compartilhado entre abas: só uma aba sincroniza por vez.
+   * Sem suporte a Web Locks, sincroniza normalmente (o servidor é idempotente).
+   */
+  lockName?: string
 }
 
 export interface SyncRunStatus {
@@ -53,6 +58,22 @@ export class SyncEngine {
   }
 
   private async runLoop(): Promise<void> {
+    const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined
+    if (this.options.lockName && locks?.request) {
+      await locks.request(this.options.lockName, { ifAvailable: true }, async (lock) => {
+        // Outra aba já está sincronizando: esta só atualiza o status e sai.
+        if (!lock) {
+          await this.emit(this.options.isOnline() ? 'idle' : 'offline', null)
+          return
+        }
+        await this.loopBody()
+      })
+      return
+    }
+    await this.loopBody()
+  }
+
+  private async loopBody(): Promise<void> {
     do {
       this.rerun = false
       await this.runOnce()

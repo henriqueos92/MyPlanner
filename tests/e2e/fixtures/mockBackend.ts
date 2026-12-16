@@ -135,9 +135,14 @@ function applyOperation(state: MockState, body: Record<string, unknown>) {
   return { status: 'applied', version: existing.version, record: existing }
 }
 
-export async function installMockBackend(page: Page, state: MockState): Promise<void> {
+export async function installMockBackend(
+  page: Page,
+  state: MockState,
+  opts: { isOffline?: () => boolean } = {},
+): Promise<void> {
+  const offline = opts.isOffline ?? (() => state.offline)
   await page.route(`${MOCK_URL}/**`, async (route) => {
-    if (state.offline) return route.abort('internetdisconnected')
+    if (offline()) return route.abort('internetdisconnected')
     const req = route.request()
     const url = new URL(req.url())
     const path = url.pathname
