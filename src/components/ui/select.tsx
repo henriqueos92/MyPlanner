@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 /** Select nativo: melhor experiência de toque no iPad/iPhone. */
 export const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   ({ className, children, ...props }, ref) => (
-    <div className="relative">
+    <div className="relative shrink-0">
       <select
         ref={ref}
         className={cn(

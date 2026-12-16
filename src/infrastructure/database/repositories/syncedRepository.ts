@@ -104,6 +104,26 @@ export const syncedRepository = {
     void requestSync()
   },
 
+  /** Desfaz uma exclusão lógica (ex.: desfazer a borracha) mantendo o mesmo registro. */
+  async restore<T extends EntityType>(type: T, id: string): Promise<void> {
+    const db = getLocalDb()
+    const queue = new SyncQueue(db)
+    await db.transaction('rw', localTable(db, type), db.outbox, async () => {
+      const current = await localTable(db, type).get(id)
+      if (!current || !current.deleted_at) return
+      await localTable(db, type).put({ ...current, deleted_at: null, updated_at: new Date().toISOString(), version: current.version + 1 })
+      await queue.enqueue({
+        entityId: id,
+        entityType: type,
+        operationType: 'restore',
+        workspaceId: current.workspace_id,
+        payload: {},
+        baseVersion: current.version,
+      })
+    })
+    void requestSync()
+  },
+
   async get<T extends EntityType>(type: T, id: string): Promise<Row<T> | undefined> {
     return localTable(getLocalDb(), type).get(id)
   },

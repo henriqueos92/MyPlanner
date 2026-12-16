@@ -92,3 +92,23 @@ App (PWA) ──JWT──▶ Edge Functions ──OAuth/Graph──▶ Microsoft
   outbox offline (`entityType = outlook_event`).
 - **Origens**: cada calendário é uma origem com cor própria. Filtros: todas, só pessoal, só corporativa,
   só My Planner ou seleção personalizada (persistida em `calendar_preferences`). Ocultar ≠ excluir.
+
+## Cadernos e escrita manual (`src/canvas`)
+| Arquivo | Papel |
+|---|---|
+| `types.ts` | Traço, ponto (`x, y, pressão, tempo`), comandos; formato compacto `[x, y, p, t]` |
+| `geometry.ts` | Limites, acerto da borracha, laço (point-in-polygon), simplificação RDP |
+| `StrokeManager.ts` | Traços da página em memória; aplica comandos; limita a 5000 pontos/traço |
+| `CanvasHistory.ts` | Desfazer/refazer com comandos inversos exatos |
+| `CanvasRenderer.ts` | Papel e fundos (pautado, quadriculado, pontilhado), `perfect-freehand` com pressão, marca-texto em *multiply*, cache de `Path2D`, *culling* |
+| `CanvasEngine.ts` | Pointer Events: Pencil desenha, dedo navega (rejeição da palma), pinça, rolagem/zoom com teclado e mouse, laço, borracha, arrastar seleção, `getCoalescedEvents` |
+| `CanvasEditor.tsx` / `CanvasToolbar.tsx` | Ligação com o banco local e ferramentas |
+
+- **Coordenadas lógicas** (página 1000 × 1414): independentes da tela; o canvas usa `devicePixelRatio` (até 3×).
+- **Duas camadas**: base (papel, imagens, traços confirmados) e sobreposição (traço em andamento, laço, seleção).
+- **Persistência**: o traço é salvo no IndexedDB ao levantar a caneta (nunca a cada movimento) e enviado em
+  **lote** (`apply_operations`, até 100 operações por chamada). Desfazer uma exclusão usa `restore` no mesmo
+  registro. Traços são registros independentes: escritas simultâneas em dois dispositivos se somam sem conflito.
+- **Imagens**: reduzidas no dispositivo (máx. 1600 px), guardadas como `ArrayBuffer` no IndexedDB (o Safari pode
+  recusar `Blob`), enviadas ao bucket privado `notebook-media` pela outbox (`media_upload`) e baixadas/cacheadas
+  em outros dispositivos.

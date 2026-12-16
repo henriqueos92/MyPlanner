@@ -1,12 +1,25 @@
-import type { CategoryRow, EventRow, ReminderRow, TaskRow } from '@/infrastructure/supabase/database.types'
+import type {
+  CategoryRow,
+  EventRow,
+  NotebookItemRow,
+  NotebookPageRow,
+  NotebookRow,
+  NotebookStrokeRow,
+  ReminderRow,
+  TaskRow,
+} from '@/infrastructure/supabase/database.types'
 
-export type EntityType = 'category' | 'event' | 'task' | 'reminder'
+export type EntityType = 'category' | 'event' | 'task' | 'reminder' | 'notebook' | 'page' | 'stroke' | 'item'
 
 export interface EntityMap {
   category: CategoryRow
   event: EventRow
   task: TaskRow
   reminder: ReminderRow
+  notebook: NotebookRow
+  page: NotebookPageRow
+  stroke: NotebookStrokeRow
+  item: NotebookItemRow
 }
 
 export const ENTITIES = {
@@ -14,6 +27,10 @@ export const ENTITIES = {
   event: { local: 'events', remote: 'planner_events' },
   task: { local: 'tasks', remote: 'planner_tasks' },
   reminder: { local: 'reminders', remote: 'reminders' },
+  notebook: { local: 'notebooks', remote: 'notebooks' },
+  page: { local: 'pages', remote: 'notebook_pages' },
+  stroke: { local: 'strokes', remote: 'notebook_strokes' },
+  item: { local: 'items', remote: 'notebook_items' },
 } as const satisfies Record<EntityType, { local: string; remote: string }>
 
 export const ENTITY_TYPES = Object.keys(ENTITIES) as EntityType[]
@@ -23,6 +40,10 @@ export const ENTITY_LABEL: Record<EntityType, string> = {
   event: 'Evento',
   task: 'Tarefa',
   reminder: 'Lembrete',
+  notebook: 'Caderno',
+  page: 'Página',
+  stroke: 'Traço',
+  item: 'Imagem',
 }
 
 /** Completa um registro vindo do servidor com os defaults (protege contra colunas ausentes). */
@@ -68,4 +89,8 @@ const DEFAULTS: { [K in EntityType]: Partial<EntityMap[K]> } = {
         sort_order: 0,
   },
   reminder: { notes: '', recurrence_rule: null, event_id: null, task_id: null, completed_at: null },
+  notebook: { description: '', color: '#A3B5A5', category_id: null, sort_order: 0 },
+  page: { title: '', body: '', background: 'lined', width: 1000, height: 1414, sort_order: 0 },
+  stroke: { sort_order: 0 },
+  item: { kind: 'image', mime_type: 'image/jpeg', x: 0, y: 0, w: 300, h: 200, sort_order: 0 },
 }

@@ -9,6 +9,7 @@ import { getSupabase } from '@/infrastructure/supabase/client'
 import { ENTITIES, ENTITY_TYPES, type EntityType } from './entities'
 import { pullAll, purgeInaccessibleWorkspaces } from './puller'
 import { ConflictResolver } from './ConflictResolver'
+import { createMediaTransport } from '@/services/notebooks/mediaService'
 import { pullExternal } from './externalPuller'
 import { createOutlookTransport } from './OutlookTransport'
 import { createSupabaseTransport } from './SupabaseTransport'
@@ -74,6 +75,7 @@ export async function startSyncRuntime(userId: string): Promise<void> {
   const transport = createSupabaseTransport(db)
   for (const type of ENTITY_TYPES) transports.set(type, transport)
   transports.set('outlook_event', createOutlookTransport(db))
+  transports.set('media_upload', createMediaTransport(db))
   await queue.recoverInterrupted()
   void requestPersistentStorage()
 

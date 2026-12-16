@@ -81,3 +81,49 @@ for (const scheme of ['light', 'dark'] as const) {
     await shot('contas')
   })
 }
+
+test('capturas cadernos', async ({ page }, info) => {
+  const state = createMockState()
+  await installMockBackend(page, state)
+  await signInMock(page, state)
+  await page.goto('/cadernos')
+  await page.getByRole('button', { name: 'Novo caderno' }).click()
+  await page.getByRole('dialog').getByLabel('Título').fill('Reuniões de produto')
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
+  const host = page.getByTestId('canvas-host')
+  await host.waitFor()
+  const box = (await host.boundingBox())!
+  // Escreve "Oi" e sublinha com a "caneta" (pressão variável), e marca com o marca-texto.
+  const strokes: [number, number][][] = [
+    [[0.2, 0.15], [0.2, 0.25]],
+    [[0.2, 0.2], [0.27, 0.2]],
+    [[0.27, 0.15], [0.27, 0.25]],
+    [[0.32, 0.18], [0.32, 0.25]],
+    [[0.18, 0.28], [0.6, 0.29]],
+  ]
+  for (const s of strokes) {
+    await page.evaluate(
+      ({ pts, box }) => {
+        const target = document.querySelector('[data-testid="canvas-host"] canvas:last-child')!
+        const fire = (type: string, x: number, y: number, p: number) =>
+          target.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'pen', pressure: p, clientX: box.x + box.width * x, clientY: box.y + box.height * y, bubbles: true, buttons: 1 }))
+        const [[x0, y0], [x1, y1]] = pts
+        fire('pointerdown', x0, y0, 0.2)
+        for (let i = 1; i <= 20; i++) fire('pointermove', x0 + ((x1 - x0) * i) / 20, y0 + ((y1 - y0) * i) / 20, 0.2 + Math.sin((i / 20) * Math.PI) * 0.7)
+        fire('pointerup', x1, y1, 0)
+      },
+      { pts: s, box },
+    )
+  }
+  await page.getByRole('radio', { name: 'Marca-texto' }).click()
+  await page.mouse.move(box.x + box.width * 0.18, box.y + box.height * 0.4)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.4, { steps: 10 })
+  await page.mouse.up()
+  await page.getByRole('radio', { name: 'Caneta' }).click()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `docs/screenshots/etapa5-${info.project.name}-caderno.png` })
+  await page.goto('/cadernos')
+  await page.getByRole('link', { name: /Abrir caderno/ }).first().waitFor()
+  await page.screenshot({ path: `docs/screenshots/etapa5-${info.project.name}-cadernos.png` })
+})

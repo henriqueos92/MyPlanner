@@ -12,6 +12,7 @@ export interface MockState {
   user: { id: string; email: string; name: string }
   tables: Record<string, Record<string, unknown>[]>
   rpcCalls: { fn: string; body: Record<string, unknown> }[]
+  storage: Map<string, { body: Buffer; contentType: string }>
   functionCalls: { name: string; body: Record<string, unknown> }[]
   offline: boolean
 }
@@ -21,6 +22,10 @@ const ENTITY_TABLE: Record<string, string> = {
   event: 'planner_events',
   task: 'planner_tasks',
   reminder: 'reminders',
+  notebook: 'notebooks',
+  page: 'notebook_pages',
+  stroke: 'notebook_strokes',
+  item: 'notebook_items',
 }
 
 function b64url(obj: unknown): string {
@@ -36,6 +41,7 @@ export function createMockState(): MockState {
     offline: false,
     rpcCalls: [],
     functionCalls: [],
+    storage: new Map(),
     tables: {
       workspaces: [
         {
@@ -66,6 +72,10 @@ export function createMockState(): MockState {
       external_calendars: [],
       external_events: [],
       calendar_preferences: [],
+      notebooks: [],
+      notebook_pages: [],
+      notebook_strokes: [],
+      notebook_items: [],
     },
   }
 }
@@ -115,7 +125,9 @@ function applyOperation(state: MockState, body: Record<string, unknown>) {
   if (body.p_base_version !== null && existing.version !== body.p_base_version) {
     return { status: 'conflict', remote: existing, message: 'O registro foi alterado em outro dispositivo' }
   }
-  Object.assign(existing, body.p_operation_type === 'delete' ? { deleted_at: now } : payload, {
+  const patch =
+    body.p_operation_type === 'delete' ? { deleted_at: now } : body.p_operation_type === 'restore' ? { deleted_at: null } : payload
+  Object.assign(existing, patch, {
     version: (existing.version as number) + 1,
     updated_at: now,
     updated_by: state.user.id,
@@ -135,6 +147,22 @@ export async function installMockBackend(page: Page, state: MockState): Promise<
       const body = (req.postDataJSON() ?? {}) as Record<string, unknown>
       state.rpcCalls.push({ fn, body })
       if (fn === 'apply_operation') return json(route, applyOperation(state, body))
+      if (fn === 'apply_operations') {
+        const ops = body.p_operations as Record<string, unknown>[]
+        return json(
+          route,
+          ops.map((op) =>
+            applyOperation(state, {
+              p_entity_type: op.entity_type,
+              p_operation_type: op.operation_type,
+              p_entity_id: op.entity_id,
+              p_workspace_id: op.workspace_id,
+              p_base_version: op.base_version,
+              p_payload: op.payload,
+            }),
+          ),
+        )
+      }
       return json(route, null)
     }
 
@@ -156,6 +184,17 @@ export async function installMockBackend(page: Page, state: MockState): Promise<
       return json(route, [])
     }
 
+    if (path.startsWith('/storage/v1/object/')) {
+      const key = decodeURIComponent(path.replace(/^\/storage\/v1\/object\/(authenticated\/)?notebook-media\//, ''))
+      if (req.method() === 'POST' || req.method() === 'PUT') {
+        if (state.storage.has(key)) return json(route, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' }, 409)
+        state.storage.set(key, { body: req.postDataBuffer() ?? Buffer.alloc(0), contentType: req.headers()['content-type'] ?? 'image/jpeg' })
+        return json(route, { Key: `notebook-media/${key}` })
+      }
+      const file = state.storage.get(key)
+      if (!file) return json(route, { statusCode: '404', error: 'not_found', message: 'Object not found' }, 404)
+      return route.fulfill({ status: 200, contentType: file.contentType, body: file.body })
+    }
     if (path.startsWith('/auth/v1/logout')) return route.fulfill({ status: 204 })
     if (path.startsWith('/functions/v1/')) {
       const name = path.split('/').pop()!

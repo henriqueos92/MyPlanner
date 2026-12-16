@@ -1,5 +1,5 @@
 export type OutboxStatus = 'pending' | 'processing' | 'failed' | 'conflict' | 'completed'
-export type OperationType = 'create' | 'update' | 'delete'
+export type OperationType = 'create' | 'update' | 'delete' | 'restore'
 
 export interface OutboxOperation {
   /** UUID próprio da operação: chave de idempotência no backend. */
@@ -29,4 +29,6 @@ export type PushResult =
 /** Envia uma operação ao backend. Lança erro em falhas transitórias (rede, 5xx). */
 export interface SyncTransport {
   push(operation: OutboxOperation): Promise<PushResult>
+  /** Opcional: várias operações numa chamada (mesma ordem nos resultados). */
+  pushBatch?(operations: OutboxOperation[]): Promise<PushResult[]>
 }

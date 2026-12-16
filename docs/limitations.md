@@ -36,6 +36,18 @@
 - A Microsoft não oferece revogação de token por API para contas pessoais: ao desconectar, os tokens são apagados
   do servidor; para remover o consentimento, use account.microsoft.com ou myapps.microsoft.com.
 
+## Pendências da Etapa 5
+- Migration `20261217090000_notebooks.sql` e o bucket ainda não aplicados num Supabase real (validados em PGlite).
+- **Borracha por traço inteiro** (não apaga parte de um traço).
+- Imagens: inserir, mover (Seleção) e excluir com o traço/página; ainda sem redimensionar ou girar.
+- Seleção: mover e apagar; ainda sem trocar a cor ou copiar/colar.
+- Texto da página é texto simples (sem formatação rica); a busca não reconhece a escrita à mão (sem OCR).
+- Snapshots (miniaturas) de páginas complexas não foram implementados; a renderização usa cache de contornos e
+  descarta o que está fora da tela.
+- Pressão do Apple Pencil vem de `PointerEvent.pressure`; inclinação, toque duplo na caneta e predição de traço
+  do PencilKit não estão disponíveis na web.
+- Testado com eventos de caneta simulados no WebKit; validar a sensação de escrita num iPad real.
+
 ## Limitações de plataforma (iPadOS/Safari)
 - PWA não acessa PencilKit; a escrita usará Pointer Events (pressão e inclinação são suportadas).
 - Sem sincronização em segundo plano; o app sincroniza ao abrir, ao reconectar e durante o uso.
