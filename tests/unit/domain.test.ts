@@ -12,13 +12,14 @@ import { resolveTheme } from '@/stores/themeStore'
 import type { WorkspaceMemberRow, WorkspaceRow } from '@/infrastructure/supabase/database.types'
 
 describe('tokens de cor (WCAG AA)', () => {
-  const light = { bg: '#F7F6F2', surface: '#FFFFFF', text: '#343A35', muted: '#6B6D66', primary: '#536B5B' }
+  const light = { bg: '#F7F6F2', surface: '#FFFFFF', text: '#343A35', muted: '#5E605A', primary: '#536B5B' }
   const dark = { bg: '#222923', surface: '#2B342D', text: '#E8E9E2', muted: '#ADB5AB', primary: '#A3B5A5' }
 
   it.each([
     ['texto claro/fundo', light.text, light.bg],
     ['texto secundário claro/fundo', light.muted, light.bg],
     ['texto secundário claro/surface', light.muted, light.surface],
+    ['texto secundário claro/superfície bege', light.muted, '#EAE7DF'],
     ['botão primário claro', '#FFFFFF', light.primary],
     ['texto escuro/fundo', dark.text, dark.bg],
     ['texto secundário escuro/surface', dark.muted, dark.surface],
@@ -115,5 +116,15 @@ describe('utilitários', () => {
       ['a', 'owner'],
       ['b', 'viewer'],
     ])
+  })
+})
+
+describe('blocos de evento da grade (contraste garantido)', async () => {
+  const { blend } = await import('@/lib/color')
+  const palette = ['#D6C5AA', '#A3B5A5', '#BBC9D2', '#D9C5C0', '#B9C5A6', '#C8C1D8', '#E4C6A5', '#536B5B', '#D7CBAF']
+  it.each(palette)('cor %s legível no tema claro e escuro', (c) => {
+    for (const bg of [blend(c, '#FFFFFF', 0.6), blend(c, '#2B342D', 0.28)]) {
+      expect(contrastRatio(readableTextOn(bg), bg)).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

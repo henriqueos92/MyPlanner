@@ -230,9 +230,9 @@ export function DashboardPage() {
                 const taskCount = openTasks.filter((t) => t.due_date === dateKey(d)).length
                 return (
                   <li key={d.toISOString()} className={cn('flex flex-col items-center gap-1 rounded-md py-2', isToday(d) && 'bg-primary-soft/30')}>
-                    <span className="text-[11px] uppercase text-fg-muted">{format(d, 'EEEEEE', { locale: ptBR })}</span>
+                    <span className={cn('text-[11px] uppercase', isToday(d) ? 'text-fg' : 'text-fg-muted')}>{format(d, 'EEEEEE', { locale: ptBR })}</span>
                     <span className="text-sm font-semibold">{format(d, 'd')}</span>
-                    <span className="text-[11px] text-fg-muted" aria-label={`${count} eventos, ${taskCount} tarefas`}>
+                    <span className={cn('text-[11px]', isToday(d) ? 'text-fg' : 'text-fg-muted')} aria-label={`${count} eventos, ${taskCount} tarefas`}>
                       {count}·{taskCount}
                     </span>
                   </li>

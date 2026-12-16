@@ -22,6 +22,13 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+/** Mistura `fg` sobre `bg` com opacidade `alpha` (resultado opaco, em hex). */
+export function blend(fg: string, bg: string, alpha: number): string {
+  const f = hexToRgb(fg)
+  const b = hexToRgb(bg)
+  return '#' + f.map((c, i) => Math.round(c * alpha + b[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('')
+}
+
 /** Cor de texto legível (Charcoal ou branco) sobre um fundo. */
 export function readableTextOn(background: string): string {
   return contrastRatio(background, '#343A35') >= contrastRatio(background, '#FFFFFF') ? '#343A35' : '#FFFFFF'

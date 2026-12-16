@@ -32,7 +32,7 @@ export function AuthLayout() {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-[#EAE7DF]/80">Funciona offline e pode ser instalado na tela inicial.</p>
+        <p className="text-xs text-[#EAE7DF]">Funciona offline e pode ser instalado na tela inicial.</p>
         <div className="pointer-events-none absolute -bottom-24 -right-24 size-72 rounded-full bg-[#A3B5A5]/20" />
       </aside>
       <main className="flex flex-1 items-center justify-center px-5 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))]">
