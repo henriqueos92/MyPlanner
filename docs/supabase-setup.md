@@ -11,6 +11,14 @@ npx supabase functions serve --env-file supabase/functions/.env
 
 E-mails de confirmação e recuperação ficam visíveis no Mailpit (URL exibida pelo `status`).
 
+Para rodar o app contra o Supabase local sem mexer no `.env.local` (que aponta para o projeto online):
+```bash
+npm run dev -- --mode supabase-local       # usa .env.supabase-local (valores públicos de demonstração do CLI)
+E2E_SUPABASE=1 npx playwright test authenticated real-sync   # testes contra o Supabase local
+```
+O `real-sync` cria dados de todos os tipos num navegador, confere no Postgres (RLS, triggers, Storage)
+e verifica que chegam a um segundo navegador com a mesma conta.
+
 ## Opção B — Projeto remoto
 ```bash
 npx supabase login                         # abre o navegador

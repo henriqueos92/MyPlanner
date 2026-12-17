@@ -22,6 +22,7 @@ import { useActiveWorkspace } from '@/stores/workspaceStore'
 import { errorMessage } from '@/lib/utils'
 import { TaskFormDialog } from './TaskFormDialog'
 import { TaskItem } from './TaskItem'
+import { useProjects } from '@/modules/planning/hooks'
 
 export function TasksPage() {
   const workspace = useActiveWorkspace()
@@ -30,10 +31,13 @@ export function TasksPage() {
   const events = useEvents(workspace?.id)
   const categories = useCategories(workspace?.id)
   const members = useWorkspaceMembers(workspace?.id)
+  const projects = useProjects(workspace?.id)
   const pendingIds = usePendingIds()
   const [params, setParams] = useSearchParams()
 
-  const [filter, setFilter] = useState<TaskFilter>(DEFAULT_TASK_FILTER)
+  // ?projeto=<id> abre a lista já filtrada (vindo da tela de projetos).
+  const [filter, setFilter] = useState<TaskFilter>(() => ({ ...DEFAULT_TASK_FILTER, projectId: params.get('projeto') ?? 'all' }))
+  const focusedProject = filter.projectId !== 'all' && filter.projectId !== 'none' ? filter.projectId : null
   const [sort, setSort] = useState<TaskSort>('due')
   const [quickTitle, setQuickTitle] = useState('')
   const [formOpen, setFormOpen] = useState(params.get('nova') === '1')
@@ -51,6 +55,7 @@ export function TasksPage() {
   const canEdit = workspace ? permissions.canEditContent(workspace.role) : false
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
   const memberMap = useMemo(() => new Map(members.map((m) => [m.userId, m.fullName])), [members])
+  const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p.name])), [projects])
   const visible = useMemo(() => sortTasks(filterTasks(tasks, filter, userId), sort), [tasks, filter, sort, userId])
 
   if (!workspace) return null
@@ -82,6 +87,7 @@ export function TasksPage() {
         categoryId: null,
         assigneeId: null,
         eventId: null,
+        projectId: focusedProject,
       })
       setQuickTitle('')
     } catch (err) {
@@ -169,6 +175,17 @@ export function TasksPage() {
             <option value="unassigned">Sem responsável</option>
           </NativeSelect>
         )}
+        {projects.length > 0 && (
+          <NativeSelect aria-label="Projeto" className="w-44" value={filter.projectId} onChange={(e) => setF({ projectId: e.target.value })}>
+            <option value="all">Todo projeto</option>
+            <option value="none">Sem projeto</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
         <NativeSelect aria-label="Ordenar por" className="w-44" value={sort} onChange={(e) => setSort(e.target.value as TaskSort)}>
           <option value="due">Ordenar: prazo</option>
           <option value="priority">Ordenar: prioridade</option>
@@ -203,6 +220,7 @@ export function TasksPage() {
                 task={t}
                 category={t.category_id ? categoryMap.get(t.category_id) : undefined}
                 assigneeName={t.assignee_id ? memberMap.get(t.assignee_id) : undefined}
+                projectName={t.project_id ? projectMap.get(t.project_id) : undefined}
                 pending={pendingIds.has(t.id)}
                 canEdit={canEdit}
                 onToggle={(task) => void taskService.toggleDone(task).catch((e) => toast.error(errorMessage(e)))}
@@ -225,6 +243,8 @@ export function TasksPage() {
           categories={categories}
           members={members}
           events={events}
+          projects={projects}
+          defaults={editing || !focusedProject ? undefined : { projectId: focusedProject }}
           onSubmit={async (input) => {
             if (!canEdit) throw new Error('Você tem acesso somente de leitura.')
             if (editing) await taskService.update(editing.id, input)

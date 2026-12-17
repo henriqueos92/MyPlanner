@@ -17,6 +17,14 @@ export function env(name: string, fallback?: string): string {
   return v
 }
 
+/**
+ * Escrita no Outlook. Desligada por padrão: o My Planner só LÊ os calendários e nada criado no
+ * planner vai para o Outlook. Para habilitar (não recomendado), defina OUTLOOK_ALLOW_WRITE=on.
+ */
+export function outlookWriteAllowed(): boolean {
+  return Deno.env.get('OUTLOOK_ALLOW_WRITE') === 'on'
+}
+
 export function appUrl(): string {
   return env('APP_URL').replace(/\/$/, '')
 }
@@ -197,7 +205,9 @@ export async function refreshCalendars(admin: SupabaseClient, account: AccountRo
         connected_account_id: account.id,
         external_calendar_id: cal.id,
         color: outlookColorToHex(cal.color, cal.hexColor),
-        is_selected: !!cal.isDefaultCalendar,
+        // Por padrão mostra todos os calendários da própria conta (principal, aniversários, feriados…);
+        // calendários compartilhados por outras pessoas começam desmarcados.
+        is_selected: !!cal.isDefaultCalendar || !cal.owner?.address || cal.owner.address.toLowerCase() === account.email.toLowerCase(),
       })
     }
   }

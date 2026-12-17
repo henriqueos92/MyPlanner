@@ -53,7 +53,8 @@ export const router = createBrowserRouter([
       { path: '/lembretes', ...page(() => import('@/modules/reminders/RemindersPage'), (m) => m.RemindersPage) },
       { path: '/cadernos', ...page(() => import('@/modules/notebooks/NotebooksPage'), (m) => m.NotebooksPage) },
       { path: '/cadernos/:id', ...page(() => import('@/modules/notebooks/NotebookPage'), (m) => m.NotebookPage) },
-      { path: '/projetos', ...page(() => import('@/modules/shared/ComingSoonPages'), (m) => m.ProjectsComingSoon) },
+      { path: '/projetos', ...page(() => import('@/modules/planning/PlanningPage'), (m) => m.PlanningPage) },
+      { path: '/relatorios', ...page(() => import('@/modules/reports/ReportsPage'), (m) => m.ReportsPage) },
       { path: '/workspaces', ...page(() => import('@/modules/workspaces/WorkspacesPage'), (m) => m.WorkspacesPage) },
       {
         path: '/workspaces/:id',

@@ -2,16 +2,19 @@ import { getLocalDb, hasLocalDb } from '@/infrastructure/database/local-db'
 import { getSupabase } from '@/infrastructure/supabase/client'
 import type { AccountKind, ConnectedAccountRow, ExternalCalendarRow, ExternalEventRow, SourceMode } from '@/infrastructure/supabase/database.types'
 import { AppError, toAppError, unwrap } from '@/infrastructure/supabase/errors'
+import { readFunctionError } from '@/infrastructure/supabase/functionErrors'
 import { requestSync } from '@/infrastructure/sync/runtime'
 import { SyncQueue } from '@/infrastructure/sync/SyncQueue'
 
 async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T> {
   const { data, error } = await getSupabase().functions.invoke<T>(name, { body })
   if (error) {
-    const ctx = (error as { context?: Response }).context
-    if (ctx?.status === 404) throw new AppError('A integração com o Outlook ainda não foi publicada no servidor.')
-    const payload = ctx ? ((await ctx.json().catch(() => null)) as { error?: string; message?: string } | null) : null
-    throw new AppError(payload?.error ?? payload?.message ?? toAppError(error).message)
+    const { status, message } = await readFunctionError(error)
+    if (status === 404 || (status === null && navigator.onLine)) {
+      throw new AppError('A integração com o Outlook ainda não foi publicada no servidor. Conclua o registro no Microsoft Entra e publique as funções do Outlook.')
+    }
+    if (status === null) throw new AppError('Sem conexão. Tente novamente quando estiver online.')
+    throw new AppError(message ?? toAppError(error).message)
   }
   return data as T
 }

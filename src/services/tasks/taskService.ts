@@ -12,6 +12,7 @@ export interface TaskInput {
   categoryId: string | null
   assigneeId: string | null
   eventId: string | null
+  projectId?: string | null
 }
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {
@@ -45,6 +46,7 @@ function toRow(input: TaskInput): Partial<TaskRow> {
     category_id: input.categoryId,
     assignee_id: input.assigneeId,
     event_id: input.eventId,
+    ...(input.projectId !== undefined ? { project_id: input.projectId } : {}),
   }
 }
 

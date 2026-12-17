@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input, Textarea } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
-import type { CategoryRow, EventRow, TaskRow } from '@/infrastructure/supabase/database.types'
+import type { CategoryRow, EventRow, ProjectRow, TaskRow } from '@/infrastructure/supabase/database.types'
 import { PRIORITY_LABEL, STATUS_LABEL, type TaskInput } from '@/services/tasks/taskService'
 import type { WorkspaceMember } from '@/types/workspace'
 import { errorMessage } from '@/lib/utils'
@@ -26,6 +26,7 @@ const schema = z
     categoryId: z.string(),
     assigneeId: z.string(),
     eventId: z.string(),
+    projectId: z.string(),
   })
   .refine((v) => !v.startDate || !v.dueDate || v.startDate <= v.dueDate, {
     path: ['dueDate'],
@@ -43,6 +44,7 @@ interface Props {
   categories: CategoryRow[]
   members: WorkspaceMember[]
   events: EventRow[]
+  projects?: ProjectRow[]
   onSubmit: (input: TaskInput) => Promise<void>
   onDelete?: () => void
 }
@@ -63,6 +65,7 @@ function TaskForm({
   categories,
   members,
   events,
+  projects = [],
   onSubmit,
   onDelete,
   onClose,
@@ -80,6 +83,7 @@ function TaskForm({
       categoryId: task?.category_id ?? '',
       assigneeId: task?.assignee_id ?? '',
       eventId: task?.event_id ?? '',
+      projectId: task?.project_id ?? '',
       ...defaults,
     },
   })
@@ -104,6 +108,7 @@ function TaskForm({
         categoryId: v.categoryId || null,
         assigneeId: v.assigneeId || null,
         eventId: v.eventId || null,
+        projectId: v.projectId || null,
       })
       onClose()
     } catch (e) {
@@ -165,6 +170,20 @@ function TaskForm({
           ))}
         </NativeSelect>
       </FormField>
+      {projects.length > 0 && (
+        <FormField label="Projeto">
+          <NativeSelect {...form.register('projectId')}>
+            <option value="">Nenhum</option>
+            {projects
+              .filter((p) => p.status !== 'cancelled' || p.id === task?.project_id)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </NativeSelect>
+        </FormField>
+      )}
       <FormField label="Evento relacionado">
         <NativeSelect {...form.register('eventId')}>
           <option value="">Nenhum</option>

@@ -21,6 +21,7 @@ Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e s
 | 5. Cadernos e escrita manual (Apple Pencil) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 6. Offline completo (várias abas, reconexão, conflitos, dois dispositivos) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 7. Validação final (segurança, acessibilidade, desempenho, responsividade, CI) | ✅ — veja o [relatório de entrega](docs/ENTREGA.md) |
+| Fase 7 do roadmap: projetos, metas, hábitos, relatórios e cor principal | ✅ implementada — veja [docs/planning.md](docs/planning.md) |
 
 ## Stack
 

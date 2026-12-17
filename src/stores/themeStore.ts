@@ -2,6 +2,36 @@ import { create } from 'zustand'
 import type { ThemePreference } from '@/infrastructure/supabase/database.types'
 
 const STORAGE_KEY = 'my-planner-theme'
+const ACCENT_KEY = 'my-planner-accent'
+
+export const ACCENTS = [
+  { value: 'sage', label: 'Sálvia', light: '#536b5b', dark: '#a3b5a5' },
+  { value: 'mist', label: 'Azul névoa', light: '#4d6878', dark: '#a9c0cf' },
+  { value: 'lavender', label: 'Lavanda', light: '#675d84', dark: '#c1b8d6' },
+  { value: 'terracotta', label: 'Terracota', light: '#94593f', dark: '#e0b597' },
+  { value: 'sand', label: 'Areia', light: '#735f3c', dark: '#d4c3a0' },
+  { value: 'rose', label: 'Rosé', light: '#87545a', dark: '#d9b3b3' },
+] as const
+export type Accent = (typeof ACCENTS)[number]['value']
+
+export function isAccent(v: unknown): v is Accent {
+  return ACCENTS.some((a) => a.value === v)
+}
+
+function readAccent(): Accent {
+  try {
+    const v = localStorage.getItem(ACCENT_KEY)
+    if (isAccent(v)) return v
+  } catch {
+    /* modo privado */
+  }
+  return 'sage'
+}
+
+export function applyAccent(accent: Accent): void {
+  if (accent === 'sage') document.documentElement.removeAttribute('data-accent')
+  else document.documentElement.setAttribute('data-accent', accent)
+}
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -32,6 +62,8 @@ export function applyTheme(preference: ThemePreference): void {
 interface ThemeState {
   preference: ThemePreference
   setPreference: (preference: ThemePreference) => void
+  accent: Accent
+  setAccent: (accent: Accent) => void
 }
 
 export const useThemeStore = create<ThemeState>((set) => ({
@@ -44,6 +76,16 @@ export const useThemeStore = create<ThemeState>((set) => ({
     }
     applyTheme(preference)
     set({ preference })
+  },
+  accent: readAccent(),
+  setAccent: (accent) => {
+    try {
+      localStorage.setItem(ACCENT_KEY, accent)
+    } catch {
+      /* ignora */
+    }
+    applyAccent(accent)
+    set({ accent })
   },
 }))
 

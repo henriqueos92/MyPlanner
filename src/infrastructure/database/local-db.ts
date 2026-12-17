@@ -4,6 +4,10 @@ import type {
   ConnectedAccountRow,
   EventRow,
   ExternalCalendarRow,
+  GoalRow,
+  HabitLogRow,
+  HabitRow,
+  ProjectRow,
   ExternalEventRow,
   NotebookItemRow,
   NotebookPageRow,
@@ -58,6 +62,10 @@ export class PlannerLocalDb extends Dexie {
   strokes!: EntityTable<NotebookStrokeRow, 'id'>
   items!: EntityTable<NotebookItemRow, 'id'>
   media!: EntityTable<MediaEntry, 'id'>
+  projects!: EntityTable<ProjectRow, 'id'>
+  goals!: EntityTable<GoalRow, 'id'>
+  habits!: EntityTable<HabitRow, 'id'>
+  habitLogs!: EntityTable<HabitLogRow, 'id'>
 
   readonly userId: string
 
@@ -92,6 +100,14 @@ export class PlannerLocalDb extends Dexie {
       strokes: 'id, workspace_id, page_id, updated_at',
       items: 'id, workspace_id, page_id, updated_at',
       media: 'id, uploaded',
+    })
+    // v5 — Fase 7: projetos, metas, hábitos e registros; tarefas indexadas por projeto.
+    this.version(5).stores({
+      projects: 'id, workspace_id, updated_at',
+      goals: 'id, workspace_id, project_id, updated_at',
+      habits: 'id, workspace_id, updated_at',
+      habitLogs: 'id, workspace_id, habit_id, log_date, updated_at',
+      tasks: 'id, workspace_id, due_date, status, event_id, project_id, updated_at',
     })
   }
 }

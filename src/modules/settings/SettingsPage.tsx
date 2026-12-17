@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router'
@@ -18,7 +18,7 @@ import { profileSchema, type ProfileValues } from '@/schemas/workspace'
 import { authService } from '@/services/auth/authService'
 import { assertTimezone, profileService } from '@/services/profile/profileService'
 import { useAuthStore } from '@/stores/authStore'
-import { useThemeStore } from '@/stores/themeStore'
+import { ACCENTS, type Accent, resolveTheme, useThemeStore } from '@/stores/themeStore'
 import { cn, errorMessage } from '@/lib/utils'
 import { SyncIssues } from './SyncIssues'
 import { SyncPanel } from './SyncPanel'
@@ -40,7 +40,7 @@ export function SettingsPage() {
   const navigate = useNavigate()
   const userId = useAuthStore((s) => s.user!.id)
   const email = useAuthStore((s) => s.user!.email)
-  const { preference, setPreference } = useThemeStore()
+  const { preference, setPreference, accent, setAccent } = useThemeStore()
   const [loaded, setLoaded] = useState(false)
   const [confirm, setConfirm] = useState<'wipe' | 'delete' | null>(null)
 
@@ -64,6 +64,11 @@ export function SettingsPage() {
     } catch (e) {
       toast.error(errorMessage(e))
     }
+  }
+
+  function changeAccent(value: Accent) {
+    setAccent(value)
+    profileService.setAccent(userId, value).catch(() => toast.message('Cor salva neste dispositivo. Será sincronizada quando houver conexão.'))
   }
 
   function changeTheme(theme: ThemePreference) {
@@ -141,6 +146,32 @@ export function SettingsPage() {
                 {label}
               </button>
             ))}
+          </div>
+          <h3 className="mb-2 mt-6 text-sm font-medium" id="accent-label">
+            Cor principal
+          </h3>
+          <div role="radiogroup" aria-labelledby="accent-label" className="grid grid-cols-3 gap-2 sm:grid-cols-6 md:max-w-xl">
+            {ACCENTS.map((a) => {
+              const swatch = resolveTheme(preference) === 'dark' ? a.dark : a.light
+              return (
+                <button
+                  key={a.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={accent === a.value}
+                  onClick={() => changeAccent(a.value)}
+                  className={cn(
+                    'flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border border-border text-xs font-medium transition-colors hover:bg-surface-secondary',
+                    accent === a.value && 'border-primary bg-primary-soft/20',
+                  )}
+                >
+                  <span className="flex size-7 items-center justify-center rounded-full" style={{ backgroundColor: swatch }} aria-hidden>
+                    {accent === a.value && <Check className="size-4 text-primary-foreground" />}
+                  </span>
+                  {a.label}
+                </button>
+              )
+            })}
           </div>
         </CardContent>
       </Card>

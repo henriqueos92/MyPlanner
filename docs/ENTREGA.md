@@ -73,8 +73,10 @@ npm test && npm run test:e2e
 ```
 
 ## Próximos passos recomendados
+Roteiro passo a passo para testar com contas reais: [TESTE-REAL.md](TESTE-REAL.md).
+
 1. Instalar Docker Desktop (ou criar um projeto Supabase de desenvolvimento) e rodar os E2E autenticados reais
    (`E2E_SUPABASE=1 npm run test:e2e`).
 2. Registrar o app no Entra e conectar uma conta pessoal e uma corporativa.
 3. Publicar em HTTPS e instalar no iPad pela Tela de Início; validar Pencil, offline e notificações.
-4. Fase 7 do roadmap: projetos, metas, hábitos e relatórios.
+4. ~~Fase 7: projetos, metas e hábitos~~ e relatórios (feito — [docs/planning.md](planning.md)).

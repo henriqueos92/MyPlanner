@@ -39,6 +39,7 @@ export interface TaskFilter {
   priority: 'all' | TaskRow['priority']
   categoryId: 'all' | string
   assignee: 'all' | 'me' | 'unassigned'
+  projectId: 'all' | 'none' | string
   due: 'all' | 'overdue' | 'today' | 'week' | 'none'
   search: string
 }
@@ -48,6 +49,7 @@ export const DEFAULT_TASK_FILTER: TaskFilter = {
   priority: 'all',
   categoryId: 'all',
   assignee: 'all',
+  projectId: 'all',
   due: 'all',
   search: '',
 }
@@ -63,6 +65,8 @@ export function filterTasks(tasks: TaskRow[], f: TaskFilter, userId: string, now
     if (f.categoryId !== 'all' && t.category_id !== f.categoryId) return false
     if (f.assignee === 'me' && t.assignee_id !== userId) return false
     if (f.assignee === 'unassigned' && t.assignee_id) return false
+    if (f.projectId === 'none' && t.project_id) return false
+    if (f.projectId !== 'all' && f.projectId !== 'none' && t.project_id !== f.projectId) return false
     if (f.due === 'overdue' && !isOverdue(t, now)) return false
     if (f.due === 'today' && t.due_date !== today) return false
     if (f.due === 'week' && !(t.due_date && t.due_date >= today && t.due_date <= weekEnd)) return false

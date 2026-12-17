@@ -24,10 +24,22 @@ Copie o **Value** → `MS_CLIENT_SECRET`. Ele só fica no servidor (secrets das 
 |---|---|
 | `offline_access` | Renovar o acesso sem pedir login a cada hora |
 | `openid`, `profile`, `email`, `User.Read` | Identificar a conta conectada |
-| `Calendars.Read` | Ler calendários e eventos (padrão) |
-| `Calendars.ReadWrite` | Somente se o usuário ativar "Permitir criar e editar eventos" |
+| `Calendars.Read` | Ler calendários e eventos (reuniões, aniversários, feriados) |
 
-**Não** adicione permissões de e-mail (`Mail.*`), contatos ou arquivos.
+**Não** adicione `Calendars.ReadWrite`, nem permissões de e-mail (`Mail.*`), contatos ou arquivos.
+
+### Somente leitura (padrão)
+O My Planner **só lê** o Outlook: nada criado no planner é enviado aos calendários reais. Isso é garantido em
+três camadas:
+1. **Microsoft:** o app registrado só tem `Calendars.Read`, então a Microsoft recusaria qualquer escrita.
+2. **Servidor:** `microsoft-auth` nunca pede escrita e `outlook-write` recusa tudo, a menos que a secret
+   `OUTLOOK_ALLOW_WRITE=on` seja definida (não defina).
+3. **App:** sem `VITE_OUTLOOK_ALLOW_WRITE=on`, a tela não oferece o Outlook como destino nem permite editar ou
+   excluir eventos vindos dele.
+
+Por padrão, todos os calendários da própria conta são exibidos (principal, aniversários, feriados). Os
+calendários compartilhados por outras pessoas começam desmarcados e podem ser ligados em
+Configurações → Contas conectadas.
 
 ### Contas corporativas
 Muitas organizações bloqueiam o consentimento do usuário para apps externos. Nesse caso o app mostra

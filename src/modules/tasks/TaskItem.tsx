@@ -1,4 +1,4 @@
-import { CalendarClock, CloudUpload, User } from 'lucide-react'
+import { CalendarClock, CloudUpload, FolderKanban, User } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { CategoryRow, TaskRow } from '@/infrastructure/supabase/database.types'
@@ -19,13 +19,14 @@ interface Props {
   task: TaskRow
   category?: CategoryRow
   assigneeName?: string
+  projectName?: string
   pending: boolean
   canEdit: boolean
   onToggle: (task: TaskRow) => void
   onOpen: (task: TaskRow) => void
 }
 
-export function TaskItem({ task, category, assigneeName, pending, canEdit, onToggle, onOpen }: Props) {
+export function TaskItem({ task, category, assigneeName, projectName, pending, canEdit, onToggle, onOpen }: Props) {
   const done = task.status === 'done'
   const overdue = isOverdue(task)
   return (
@@ -56,6 +57,11 @@ export function TaskItem({ task, category, assigneeName, pending, canEdit, onTog
             <span className="inline-flex items-center gap-1">
               <span className="size-2 rounded-full" style={{ backgroundColor: category.color }} aria-hidden />
               {category.name}
+            </span>
+          )}
+          {projectName && (
+            <span className="inline-flex items-center gap-1">
+              <FolderKanban className="size-3.5" aria-hidden /> {projectName}
             </span>
           )}
           {assigneeName && (

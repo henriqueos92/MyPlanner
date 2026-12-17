@@ -21,6 +21,7 @@ import type { AccountKind, ConnectedAccountRow } from '@/infrastructure/supabase
 import { requestSync } from '@/infrastructure/sync/runtime'
 import { CONNECT_ERRORS, outlookService } from '@/services/outlook/outlookService'
 import { errorMessage } from '@/lib/utils'
+import { OUTLOOK_WRITE_ENABLED } from '@/services/outlook/config'
 
 const COLORS = ['#BBC9D2', '#A3B5A5', '#D6C5AA', '#D9C5C0', '#B9C5A6', '#C8C1D8', '#E4C6A5', '#D7CBAF']
 const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -35,7 +36,7 @@ function ConnectDialog({ open, onOpenChange, initialKind }: { open: boolean; onO
   async function go() {
     setBusy(true)
     try {
-      await outlookService.connect({ kind, label: label.trim(), write })
+      await outlookService.connect({ kind, label: label.trim(), write: OUTLOOK_WRITE_ENABLED && write })
     } catch (e) {
       toast.error(errorMessage(e))
       setBusy(false)
@@ -65,15 +66,25 @@ function ConnectDialog({ open, onOpenChange, initialKind }: { open: boolean; onO
           <FormField label="Nome exibido" hint="Como esta agenda aparece nos filtros e nos eventos.">
             <Input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
           </FormField>
-          <label className="flex items-start justify-between gap-4 rounded-md bg-surface-secondary p-3 text-sm">
-            <span>
-              <span className="block font-medium">Permitir criar e editar eventos</span>
-              <span className="block text-xs text-fg-muted">
-                Pede a permissão Calendars.ReadWrite. Sem ela, os eventos desta conta ficam somente para leitura.
+          {OUTLOOK_WRITE_ENABLED ? (
+            <label className="flex items-start justify-between gap-4 rounded-md bg-surface-secondary p-3 text-sm">
+              <span>
+                <span className="block font-medium">Permitir criar e editar eventos</span>
+                <span className="block text-xs text-fg-muted">
+                  Pede a permissão Calendars.ReadWrite. Sem ela, os eventos desta conta ficam somente para leitura.
+                </span>
               </span>
-            </span>
-            <Switch checked={write} onCheckedChange={setWrite} aria-label="Permitir criar e editar eventos" />
-          </label>
+              <Switch checked={write} onCheckedChange={setWrite} aria-label="Permitir criar e editar eventos" />
+            </label>
+          ) : (
+            <p className="rounded-md bg-surface-secondary p-3 text-sm">
+              <span className="block font-medium">Somente leitura</span>
+              <span className="block text-xs text-fg-muted">
+                O My Planner apenas lê seus calendários (reuniões, aniversários, feriados). Nada do que você cria no planner
+                é enviado ao Outlook.
+              </span>
+            </p>
+          )}
           {kind === 'work' && (
             <p className="text-xs text-fg-muted">
               Algumas empresas exigem aprovação do administrador para aplicativos externos. Se aparecer essa mensagem, o TI
@@ -126,7 +137,7 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
           <CardDescription className="truncate">{account.email}</CardDescription>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Badge>{account.account_kind === 'personal' ? 'Pessoal' : 'Corporativa'}</Badge>
-            <Badge tone={account.can_write ? 'primary' : 'neutral'}>{account.can_write ? 'Leitura e escrita' : 'Somente leitura'}</Badge>
+            <Badge tone={OUTLOOK_WRITE_ENABLED && account.can_write ? 'primary' : 'neutral'}>{OUTLOOK_WRITE_ENABLED && account.can_write ? 'Leitura e escrita' : 'Somente leitura'}</Badge>
             {account.status === 'needs_reauth' && <Badge tone="danger">Reconexão necessária</Badge>}
             {account.status === 'error' && <Badge tone="warning">Erro na sincronização</Badge>}
           </div>
@@ -141,7 +152,7 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
                 size="sm"
                 variant="outline"
                 className="mt-2"
-                onClick={() => run(outlookService.connect({ kind: account.account_kind, label: account.label, write: account.can_write, loginHint: account.email }))}
+                onClick={() => run(outlookService.connect({ kind: account.account_kind, label: account.label, write: OUTLOOK_WRITE_ENABLED && account.can_write, loginHint: account.email }))}
               >
                 Reconectar
               </Button>
@@ -187,7 +198,7 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
                     {cal.name} {cal.is_default && <span className="text-xs text-fg-muted">(principal)</span>}
                   </span>
                   <span className="block text-xs text-fg-muted">
-                    {cal.can_edit ? 'Pode criar eventos' : 'Somente leitura'}
+                    {OUTLOOK_WRITE_ENABLED && cal.can_edit ? 'Pode criar eventos' : 'Somente leitura'}
                     {cal.last_synced_at && ` · sincronizado ${fmt.format(new Date(cal.last_synced_at))}`}
                     {cal.sync_status === 'error' && ' · erro'}
                   </span>
@@ -225,7 +236,7 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
           <Button variant="outline" onClick={() => void syncNow()} loading={syncing}>
             <RefreshCw /> Sincronizar agora
           </Button>
-          {!account.can_write && (
+          {OUTLOOK_WRITE_ENABLED && !account.can_write && (
             <Button
               variant="outline"
               onClick={() => run(outlookService.connect({ kind: account.account_kind, label: account.label, write: true, loginHint: account.email }))}

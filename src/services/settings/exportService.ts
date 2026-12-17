@@ -7,7 +7,7 @@ import { getLocalDb } from '@/infrastructure/database/local-db'
 export async function buildExport(): Promise<Record<string, unknown>> {
   const db = getLocalDb()
   const live = <T extends { deleted_at?: string | null }>(rows: T[]) => rows.filter((r) => !r.deleted_at)
-  const [profiles, workspaces, members, categories, events, tasks, reminders, notebooks, pages, strokes, items, accounts, calendars, externalEvents, pending] =
+  const [profiles, workspaces, members, categories, events, tasks, reminders, notebooks, pages, strokes, items, accounts, calendars, externalEvents, projects, goals, habits, habitLogs, pending] =
     await Promise.all([
       db.profiles.toArray(),
       db.workspaces.toArray(),
@@ -23,6 +23,10 @@ export async function buildExport(): Promise<Record<string, unknown>> {
       db.accounts.toArray(),
       db.externalCalendars.toArray(),
       db.externalEvents.toArray(),
+      db.projects.toArray(),
+      db.goals.toArray(),
+      db.habits.toArray(),
+      db.habitLogs.toArray(),
       db.outbox.count(),
     ])
   return {
@@ -41,6 +45,10 @@ export async function buildExport(): Promise<Record<string, unknown>> {
     notebook_pages: live(pages),
     notebook_strokes: live(strokes),
     notebook_images: live(items),
+    projects: live(projects),
+    goals: live(goals),
+    habits: live(habits),
+    habit_logs: live(habitLogs),
     connected_accounts: accounts.map(({ scopes: _scopes, ...a }) => a),
     external_calendars: calendars,
     external_events: live(externalEvents),

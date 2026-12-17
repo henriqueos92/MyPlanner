@@ -26,6 +26,10 @@ const ENTITY_TABLE: Record<string, string> = {
   page: 'notebook_pages',
   stroke: 'notebook_strokes',
   item: 'notebook_items',
+  project: 'planner_projects',
+  goal: 'planner_goals',
+  habit: 'planner_habits',
+  habit_log: 'habit_logs',
 }
 
 function b64url(obj: unknown): string {
@@ -76,6 +80,10 @@ export function createMockState(): MockState {
       notebook_pages: [],
       notebook_strokes: [],
       notebook_items: [],
+      planner_projects: [],
+      planner_goals: [],
+      planner_habits: [],
+      habit_logs: [],
     },
   }
 }
@@ -118,6 +126,8 @@ function applyOperation(state: MockState, body: Record<string, unknown>) {
   if (body.p_operation_type === 'create') {
     if (existing) return { status: 'applied', version: existing.version, record: existing }
     const record = { ...payload, id, workspace_id: body.p_workspace_id, created_by: state.user.id, updated_by: state.user.id, created_at: now, updated_at: now, version: 1, deleted_at: null }
+    if (body.p_entity_type === 'goal') goalCompletion(record)
+    if (body.p_entity_type === 'task') taskCompletion(record)
     table.push(record)
     return { status: 'applied', version: 1, record }
   }
@@ -132,7 +142,22 @@ function applyOperation(state: MockState, body: Record<string, unknown>) {
     updated_at: now,
     updated_by: state.user.id,
   })
+  if (body.p_entity_type === 'goal') goalCompletion(existing)
+  if (body.p_entity_type === 'task') taskCompletion(existing)
   return { status: 'applied', version: existing.version, record: existing }
+}
+
+/** Espelha o trigger de conclusão de tarefas (completed_at acompanha o status). */
+function taskCompletion(t: Record<string, unknown>) {
+  if (t.status === 'done') t.completed_at = t.completed_at ?? new Date().toISOString()
+  else t.completed_at = null
+}
+
+/** Espelha o trigger private.sync_goal_completion. */
+function goalCompletion(g: Record<string, unknown>) {
+  const [s, c, t] = [g.start_value, g.current_value, g.target_value].map(Number)
+  const reached = (t > s && c >= t) || (t < s && c <= t)
+  g.completed_at = reached ? (g.completed_at ?? new Date().toISOString()) : null
 }
 
 export async function installMockBackend(

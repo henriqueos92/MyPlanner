@@ -3,7 +3,7 @@
 import { corsHeaders, json } from '../_shared/http.ts'
 import { syncCalendar } from '../_shared/microsoft/delta.ts'
 import { GraphError } from '../_shared/microsoft/graph.ts'
-import { adminClient, authenticatedUser, errorText, eventRowFromGraph, graphFor, loadAccount, supabaseSyncStore } from '../_shared/microsoft/runtime.ts'
+import { adminClient, authenticatedUser, errorText, eventRowFromGraph, graphFor, loadAccount, outlookWriteAllowed, supabaseSyncStore } from '../_shared/microsoft/runtime.ts'
 import { createOutlookEvent, deleteOutlookEvent, updateOutlookEvent, WriteConflictError, type OutlookEventInput } from '../_shared/microsoft/writer.ts'
 
 type Body = {
@@ -22,6 +22,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(req, { error: 'Método não permitido' }, 405)
   const user = await authenticatedUser(req)
   if (!user) return json(req, { error: 'Não autenticado' }, 401)
+  if (!outlookWriteAllowed()) {
+    return json(req, { status: 'rejected', message: 'O My Planner está configurado para somente ler o Outlook. Nada é criado ou alterado lá.' }, 403)
+  }
 
   const body = (await req.json().catch(() => ({}))) as Body
   if (!body.operation_id || !/^[0-9a-f-]{36}$/i.test(body.operation_id) || !body.action) {

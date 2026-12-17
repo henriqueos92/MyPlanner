@@ -30,7 +30,8 @@ describe('origens da agenda', () => {
 
   it('My Planner + calendários selecionados; permissão de escrita combinada', () => {
     expect(sources.map((s) => s.id)).toEqual([PLANNER_SOURCE_ID, 'c1', 'c2'])
-    expect(sources.find((s) => s.id === 'c1')?.canEdit).toBe(true)
+    // Somente leitura por padrão: nem a conta com Calendars.ReadWrite vira destino de escrita.
+    expect(sources.find((s) => s.id === 'c1')?.canEdit).toBe(false)
     expect(sources.find((s) => s.id === 'c2')?.canEdit).toBe(false) // conta somente leitura
   })
 
