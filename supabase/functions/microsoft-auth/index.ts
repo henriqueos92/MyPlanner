@@ -2,7 +2,7 @@
 import { corsHeaders, json } from '../_shared/http.ts'
 import { pkceChallenge, randomToken } from '../_shared/microsoft/crypto.ts'
 import { buildAuthorizeUrl, scopesFor } from '../_shared/microsoft/oauth.ts'
-import { adminClient, authenticatedUser, oauthConfig } from '../_shared/microsoft/runtime.ts'
+import { adminClient, authenticatedUser, oauthConfig, outlookWriteAllowed } from '../_shared/microsoft/runtime.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) })
@@ -18,7 +18,8 @@ Deno.serve(async (req) => {
     return_path?: string
   }
   const kind = body.account_kind === 'personal' ? 'personal' : 'work'
-  const write = body.write === true
+  // Somente leitura por padrão: sem OUTLOOK_ALLOW_WRITE=on nunca pede Calendars.ReadWrite.
+  const write = body.write === true && outlookWriteAllowed()
   const state = randomToken(32)
   const verifier = randomToken(48)
 

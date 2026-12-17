@@ -54,34 +54,24 @@ test('filtro de origens oculta sem excluir e é lembrado', async ({ page }) => {
   expect(state.tables.external_events).toHaveLength(2)
 })
 
-test('cria evento no Outlook pessoal com destino explícito', async ({ page }) => {
+test('Outlook é somente leitura: eventos do planner ficam só no planner', async ({ page }) => {
   await openList(page)
   await page.getByRole('button', { name: 'Novo evento' }).click()
+  // O único destino é o próprio planner — mesmo que a conta tenha permissão de escrita.
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Salvar em').selectOption({ label: 'Outlook · Outlook pessoal · Calendário' })
-  await expect(dialog.getByLabel('Categoria')).toHaveCount(0)
+  await expect(dialog.getByLabel('Salvar em')).toHaveCount(0)
   await dialog.getByLabel('Título').fill('Aniversário da Bia')
   await dialog.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('button', { name: /Aniversário da Bia/ })).toBeVisible()
-  await expect.poll(() => state.tables.external_events.some((e) => e.title === 'Aniversário da Bia')).toBe(true)
-  const write = state.functionCalls.find((c) => c.name === 'outlook-write')
-  expect(write?.body).toMatchObject({ action: 'create', calendar_id: 'cal-p' })
-  // A conta corporativa (somente leitura) não aparece como destino.
-  await page.getByRole('button', { name: 'Novo evento' }).click()
-  await expect(page.getByRole('dialog').getByLabel('Salvar em').locator('option')).toHaveText([
-    'My Planner · Pessoal',
-    'Outlook · Outlook pessoal · Calendário',
-  ])
-})
+  await expect.poll(() => state.tables.planner_events.some((e) => e.title === 'Aniversário da Bia')).toBe(true)
+  expect(state.tables.external_events.some((e) => e.title === 'Aniversário da Bia')).toBe(false)
 
-test('exclusão no Outlook pede confirmação', async ({ page }) => {
-  await openList(page)
+  // Evento vindo do Outlook abre só para leitura: não há como excluir nem editar.
   await page.getByRole('button', { name: /Dentista/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Excluir' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Excluir no Outlook?')
-  await page.getByRole('button', { name: 'Excluir no Outlook' }).click()
-  await expect(page.getByRole('button', { name: /Dentista/ })).toHaveCount(0)
-  await expect.poll(() => state.tables.external_events.find((e) => e.id === 'ev-p')?.deleted_at).toBeTruthy()
+  await expect(page.getByRole('dialog')).toContainText('Dentista')
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Excluir' })).toHaveCount(0)
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Salvar' })).toHaveCount(0)
+  expect(state.functionCalls.some((c) => c.name === 'outlook-write')).toBe(false)
 })
 
 test('desconectar uma conta não afeta a outra', async ({ page }) => {
@@ -110,8 +100,10 @@ test('conectar conta leva ao login da Microsoft com o tipo escolhido', async ({ 
   await page.route('https://login.microsoftonline.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Microsoft</h1>' }))
   await page.goto('/configuracoes/contas')
   await page.getByRole('button', { name: 'Outlook corporativo' }).click()
-  await page.getByRole('switch', { name: 'Permitir criar e editar eventos' }).click()
+  // Somente leitura: não há opção de permitir escrita.
+  await expect(page.getByRole('switch', { name: 'Permitir criar e editar eventos' })).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toContainText('Nada do que você cria no planner é enviado ao Outlook')
   await page.getByRole('button', { name: 'Continuar para a Microsoft' }).click()
   await expect(page).toHaveURL(/login\.microsoftonline\.com/)
-  expect(state.functionCalls.find((c) => c.name === 'microsoft-auth')?.body).toMatchObject({ account_kind: 'work', write: true })
+  expect(state.functionCalls.find((c) => c.name === 'microsoft-auth')?.body).toMatchObject({ account_kind: 'work', write: false })
 })

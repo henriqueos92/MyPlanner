@@ -1,3 +1,4 @@
+import { OUTLOOK_WRITE_ENABLED } from '@/services/outlook/config'
 import type {
   ConnectedAccountRow,
   EventRow,
@@ -50,7 +51,7 @@ export function buildSources(accounts: ConnectedAccountRow[], calendars: Externa
       label: account.label || (account.account_kind === 'personal' ? 'Outlook pessoal' : 'Outlook corporativo'),
       sublabel: cal.name,
       color: cal.color,
-      canEdit: account.can_write && cal.can_edit && account.status !== 'needs_reauth',
+      canEdit: OUTLOOK_WRITE_ENABLED && account.can_write && cal.can_edit && account.status !== 'needs_reauth',
       account,
       calendar: cal,
     })

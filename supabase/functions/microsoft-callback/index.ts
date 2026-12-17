@@ -1,7 +1,7 @@
 // Callback OAuth da Microsoft (sem JWT: a autenticação é o `state` de uso único).
 // Troca o código por tokens no backend, guarda-os criptografados e volta para o app.
 import { describeAuthorizeError, exchangeCode, hasWriteScope, identityFromIdToken, OAuthError, scopesFor } from '../_shared/microsoft/oauth.ts'
-import { adminClient, appUrl, oauthConfig, refreshCalendars, runInBackground, saveTokens, syncAccount, graphFor, type AccountRow } from '../_shared/microsoft/runtime.ts'
+import { adminClient, appUrl, oauthConfig, refreshCalendars, runInBackground, saveTokens, syncAccount, graphFor, type AccountRow, outlookWriteAllowed } from '../_shared/microsoft/runtime.ts'
 
 function back(path: string, params: Record<string, string>): Response {
   const url = new URL(`${appUrl()}${path}`)
@@ -34,7 +34,8 @@ Deno.serve(async (req) => {
     const tokens = await exchangeCode(fetch, oauthConfig(), code, state.code_verifier, scopes)
     if (!tokens.idToken) throw new Error('id_token ausente')
     const identity = identityFromIdToken(tokens.idToken)
-    const canWrite = hasWriteScope(tokens.scopes)
+    // Mesmo que a Microsoft conceda ReadWrite (consentimento antigo), o planner só escreve se a escrita estiver habilitada.
+    const canWrite = hasWriteScope(tokens.scopes) && outlookWriteAllowed()
 
     const { data: existing } = await admin
       .from('connected_accounts')
