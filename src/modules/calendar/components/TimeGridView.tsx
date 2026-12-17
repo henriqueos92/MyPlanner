@@ -195,7 +195,8 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
       )}
 
       {/* Grade de horários */}
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {/* Focável para rolar pelo teclado (WCAG 2.1.1 / axe scrollable-region-focusable). */}
+      <div ref={scrollRef} tabIndex={0} role="region" aria-label="Horários" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-ring">
         <div className="flex" style={{ height: HOUR_PX * 24 }}>
           <div className="relative w-11 shrink-0 sm:w-14">
             {Array.from({ length: 23 }, (_, i) => i + 1).map((h) => (
