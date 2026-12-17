@@ -127,6 +127,7 @@ function applyOperation(state: MockState, body: Record<string, unknown>) {
     if (existing) return { status: 'applied', version: existing.version, record: existing }
     const record = { ...payload, id, workspace_id: body.p_workspace_id, created_by: state.user.id, updated_by: state.user.id, created_at: now, updated_at: now, version: 1, deleted_at: null }
     if (body.p_entity_type === 'goal') goalCompletion(record)
+    if (body.p_entity_type === 'task') taskCompletion(record)
     table.push(record)
     return { status: 'applied', version: 1, record }
   }
@@ -142,7 +143,14 @@ function applyOperation(state: MockState, body: Record<string, unknown>) {
     updated_by: state.user.id,
   })
   if (body.p_entity_type === 'goal') goalCompletion(existing)
+  if (body.p_entity_type === 'task') taskCompletion(existing)
   return { status: 'applied', version: existing.version, record: existing }
+}
+
+/** Espelha o trigger de conclusão de tarefas (completed_at acompanha o status). */
+function taskCompletion(t: Record<string, unknown>) {
+  if (t.status === 'done') t.completed_at = t.completed_at ?? new Date().toISOString()
+  else t.completed_at = null
 }
 
 /** Espelha o trigger private.sync_goal_completion. */

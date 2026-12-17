@@ -101,6 +101,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: /^Meditar, / }).last().click()
     found.push(...(await audit(page, 'hábitos com registro')))
 
+    await visit('/relatorios', () => page.getByRole('heading', { name: 'Relatórios' }).waitFor())
+    await page.getByRole('button', { name: 'Ver tabela' }).first().click()
+    found.push(...(await audit(page, 'relatórios com tabela')))
     await visit('/workspaces', () => page.getByRole('heading', { name: 'Workspaces' }).waitFor())
     await visit('/configuracoes', () => page.getByRole('heading', { name: 'Configurações' }).waitFor())
     // Cada cor principal precisa manter o contraste.

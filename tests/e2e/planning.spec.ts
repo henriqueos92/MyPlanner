@@ -28,7 +28,7 @@ test('projeto com tarefas: progresso acompanha as tarefas concluídas', async ({
   // "Ver tarefas" abre a lista filtrada; tarefas criadas ali entram no projeto.
   await page.getByRole('link', { name: 'Ver tarefas' }).click()
   await expect(page).toHaveURL(/\/tarefas\?projeto=/)
-  await expect(page.getByLabel('Projeto')).toHaveValue(projectId as string)
+  await expect(page.getByRole('combobox', { name: 'Projeto', exact: true })).toHaveValue(projectId as string)
   for (const t of ['Caixas', 'Transportadora']) {
     await page.getByLabel('Título da nova tarefa').fill(t)
     await page.getByLabel('Título da nova tarefa').press('Enter')

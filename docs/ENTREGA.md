@@ -79,4 +79,4 @@ Roteiro passo a passo para testar com contas reais: [TESTE-REAL.md](TESTE-REAL.m
    (`E2E_SUPABASE=1 npm run test:e2e`).
 2. Registrar o app no Entra e conectar uma conta pessoal e uma corporativa.
 3. Publicar em HTTPS e instalar no iPad pela Tela de Início; validar Pencil, offline e notificações.
-4. ~~Fase 7: projetos, metas e hábitos~~ (feito — [docs/planning.md](planning.md)). Ainda em aberto: relatórios.
+4. ~~Fase 7: projetos, metas e hábitos~~ e relatórios (feito — [docs/planning.md](planning.md)).

@@ -35,7 +35,7 @@ export default defineConfig({
   ],
   webServer: {
     command: useRealBackend
-      ? 'npm run build && npm run preview'
+      ? 'npm run build -- --mode supabase-local && npm run preview -- --mode supabase-local'
       : 'npm run build -- --mode e2e && npm run preview -- --mode e2e',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env.CI,

@@ -37,5 +37,20 @@ Migration `20261219090000_projects_goals_habits.sql`: tabelas `planner_projects`
 versionado) das demais entidades.
 
 Limitações:
-- Ainda **não há relatórios** (gráficos por período).
 - O progresso da meta é manual; ligar um hábito a uma meta é apenas informativo e não soma valores automaticamente.
+
+## Relatórios (`/relatorios`)
+Período por semana, mês, trimestre ou ano, com navegação para períodos anteriores. Tudo é calculado no
+aparelho a partir dos dados locais, então funciona offline.
+- **Resumo:** tarefas concluídas (e criadas), pontualidade (concluídas até o prazo / concluídas com prazo),
+  atrasadas em aberto hoje, horas em compromissos e cumprimento de hábitos.
+- **Gráficos:** tarefas concluídas e horas em compromissos por dia (semana/mês), semana (trimestre) ou mês (ano).
+  Cada barra mostra o valor ao tocar ou focar pelo teclado, e **Ver tabela** troca o gráfico por uma tabela com
+  os mesmos números.
+- **Composição:** tarefas concluídas por projeto e por categoria; horas por categoria.
+- **Hábitos e metas:** cumprimento de cada hábito no período (até hoje, desde a criação) e progresso das metas.
+
+Regras: horas contam só eventos com horário (dia inteiro não conta). Eventos do Outlook marcados como "Livre"
+são ignorados, e eventos recortados nas bordas do período contam só a parte de dentro.
+
+Limitação: os relatórios são do workspace ativo. As horas do Outlook somam todas as contas conectadas.
