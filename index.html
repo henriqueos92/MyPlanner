@@ -12,14 +12,7 @@
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <script>
-      // Aplica o tema antes da primeira pintura (evita flash claro/escuro).
-      try {
-        var t = localStorage.getItem('my-planner-theme') || 'system'
-        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
-          document.documentElement.classList.add('dark')
-      } catch (e) {}
-    </script>
+    <script src="/theme-init.js"></script>
     <title>My Planner</title>
   </head>
   <body>

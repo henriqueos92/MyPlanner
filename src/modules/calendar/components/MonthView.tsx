@@ -59,7 +59,7 @@ export function MonthView({ cursor, days, occurrences, tasks, categories, pendin
                 }}
                 className={cn(
                   'grid size-7 place-items-center self-end rounded-full text-xs font-medium sm:self-start',
-                  !isSameMonth(day, cursor) && 'text-fg-subtle',
+                  !isSameMonth(day, cursor) && 'text-fg-muted',
                   isToday(day) && 'bg-primary text-primary-foreground',
                 )}
                 aria-label={format(day, "d 'de' MMMM", { locale: ptBR })}

@@ -175,14 +175,14 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
           <ul className="mt-1 flex flex-col divide-y divide-border rounded-md border border-border">
             {own.length === 0 && <li className="p-3 text-sm text-fg-muted">Nenhum calendário encontrado ainda. Sincronize a conta.</li>}
             {own.map((cal) => (
-              <li key={cal.id} className="flex items-center gap-2 pr-3">
+              <li key={cal.id} className="flex flex-wrap items-center gap-x-2 pb-2 pr-3 sm:flex-nowrap sm:pb-0">
                 <Checkbox
                   checked={cal.is_selected}
                   onChange={() => run(outlookService.updateCalendar(cal.id, { is_selected: !cal.is_selected }))}
                   color={cal.color}
                   aria-label={`Exibir ${cal.name}`}
                 />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 basis-40">
                   <span className="block truncate text-sm">
                     {cal.name} {cal.is_default && <span className="text-xs text-fg-muted">(principal)</span>}
                   </span>
@@ -192,7 +192,7 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
                     {cal.sync_status === 'error' && ' · erro'}
                   </span>
                 </span>
-                <div className="flex gap-1" role="group" aria-label={`Cor de ${cal.name}`}>
+                <div className="ml-11 flex shrink-0 gap-1 sm:ml-0" role="group" aria-label={`Cor de ${cal.name}`}>
                   {COLORS.slice(0, 4).map((c) => (
                     <button
                       key={c}

@@ -18,10 +18,10 @@
   --accent: #d6c5aa;
 
   --text-primary: #343a35;
-  /* #85877F tem contraste 3,6:1 sobre o fundo; usamos um tom levemente mais
-     escuro para texto pequeno (WCAG AA ≥ 4,5:1), mantendo o original para
-     elementos não textuais. */
-  --text-secondary: #6b6d66;
+  /* #85877F tem contraste 3,6:1 sobre o fundo; para texto usamos um tom mais
+     escuro que passa WCAG AA (≥ 4,5:1) também sobre as superfícies bege
+     (#EAE7DF), mantendo o original para elementos não textuais. */
+  --text-secondary: #5e605a;
   --text-tertiary: #85877f;
 
   --border: #e5e2da;

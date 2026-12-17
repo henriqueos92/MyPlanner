@@ -148,6 +148,7 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
       <div
         ref={hostRef}
         data-testid="canvas-host"
+        role="application"
         aria-label="Área de escrita"
         className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-surface-secondary select-none"
         style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}

@@ -1,5 +1,7 @@
 # My Planner
 
+[![CI](https://github.com/henriqueos92/MyPlanner/actions/workflows/ci.yml/badge.svg)](https://github.com/henriqueos92/MyPlanner/actions/workflows/ci.yml)
+
 Central de organização pessoal e profissional — **PWA** priorizada para iPad, também para iPhone e desktop.
 Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e sem expiração**.
 
@@ -18,6 +20,7 @@ Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e s
 | 4. Outlook (Microsoft Graph, várias contas) | ✅ implementada — requer [registro no Entra](docs/microsoft-entra.md) |
 | 5. Cadernos e escrita manual (Apple Pencil) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 6. Offline completo (várias abas, reconexão, conflitos, dois dispositivos) | ✅ implementada — veja [pendências](docs/limitations.md) |
+| 7. Validação final (segurança, acessibilidade, desempenho, responsividade, CI) | ✅ — veja o [relatório de entrega](docs/ENTREGA.md) |
 
 ## Stack
 
@@ -79,3 +82,4 @@ publicar as Edge Functions e configurar URLs de autenticação.
 - [Configuração do Supabase e deploy](docs/supabase-setup.md)
 - [Configuração do Microsoft Entra ID (Outlook)](docs/microsoft-entra.md)
 - [Limitações conhecidas e pendências](docs/limitations.md)
+- [Relatório de entrega](docs/ENTREGA.md)

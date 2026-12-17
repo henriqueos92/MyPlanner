@@ -54,6 +54,10 @@
 - A exportação inclui os dados e a referência das imagens, não os arquivos de imagem; ainda não há importação.
 - Sem sincronização em segundo plano (Background Sync não existe no iPadOS/Safari).
 
+## Observações da Etapa 7
+- E2E com WebKit são sensíveis à carga da máquina: use 2 workers (padrão) e rode isolado o que exceder o tempo.
+- Os limites de desempenho são calibrados pela máquina; meça no iPad real para números absolutos.
+
 ## Limitações de plataforma (iPadOS/Safari)
 - PWA não acessa PencilKit; a escrita usará Pointer Events (pressão e inclinação são suportadas).
 - Sem sincronização em segundo plano; o app sincroniza ao abrir, ao reconectar e durante o uso.

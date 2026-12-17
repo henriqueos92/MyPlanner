@@ -1,0 +1,86 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { createMockState, installMockBackend, seedOutlook, signInMock } from './fixtures/mockBackend.ts'
+
+/**
+ * Auditoria de acessibilidade (WCAG 2.1 A/AA) com axe-core em todas as telas,
+ * nos temas claro e escuro. Falha em qualquer violação.
+ */
+test.skip(process.env.E2E_SUPABASE === '1', 'Usa backend simulado')
+
+async function audit(page: Page, label: string) {
+  // Animações de entrada (opacidade) geram falso positivo de contraste: espera terminarem.
+  await page.waitForTimeout(250)
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    // O canvas de escrita é uma superfície gráfica sem texto (rotulada no contêiner).
+    .exclude('[data-testid="canvas-host"] canvas')
+    .analyze()
+  const summary = results.violations.map((v) => `${label} · ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)
+  return summary
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`telas públicas sem violações (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    const found: string[] = []
+    for (const path of ['/entrar', '/cadastro', '/recuperar-senha']) {
+      await page.goto(path)
+      await page.getByRole('heading').first().waitFor()
+      found.push(...(await audit(page, path)))
+    }
+    expect(found).toEqual([])
+  })
+
+  test(`telas do app sem violações (${scheme})`, async ({ page }) => {
+    test.setTimeout(180_000) // percorre o app inteiro
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    const state = createMockState()
+    seedOutlook(state)
+    state.tables.planner_settings[0].theme = scheme
+    await installMockBackend(page, state)
+    await signInMock(page, state)
+    await page.addInitScript((t) => localStorage.setItem('my-planner-theme', t), scheme)
+    const found: string[] = []
+    const visit = async (path: string, ready: () => Promise<unknown>) => {
+      await page.goto(path)
+      await ready()
+      found.push(...(await audit(page, path)))
+    }
+    await visit('/', () => page.getByRole('heading', { level: 1 }).waitFor())
+    await visit('/agenda', () => page.getByRole('radiogroup', { name: 'Visualização' }).waitFor())
+    for (const view of ['Dia', 'Semana', 'Mês', 'Lista']) {
+      await page.getByRole('radio', { name: view }).click()
+      found.push(...(await audit(page, `/agenda (${view})`)))
+    }
+    await page.getByRole('button', { name: 'Novo evento' }).click()
+    await page.getByRole('dialog').waitFor()
+    found.push(...(await audit(page, 'formulário de evento')))
+    await page.keyboard.press('Escape')
+
+    await visit('/tarefas', () => page.getByLabel('Título da nova tarefa').waitFor())
+    await page.getByLabel('Título da nova tarefa').fill('Revisar contrato')
+    await page.getByLabel('Título da nova tarefa').press('Enter')
+    await page.getByRole('button', { name: /^Revisar contrato/ }).waitFor()
+    found.push(...(await audit(page, '/tarefas com item')))
+    await page.getByRole('button', { name: /^Revisar contrato/ }).click()
+    found.push(...(await audit(page, 'formulário de tarefa')))
+    await page.keyboard.press('Escape')
+
+    await visit('/lembretes', () => page.getByRole('heading', { name: 'Lembretes' }).waitFor())
+    await visit('/cadernos', () => page.getByRole('heading', { name: 'Cadernos' }).waitFor())
+    await page.getByRole('button', { name: 'Novo caderno' }).click()
+    found.push(...(await audit(page, 'formulário de caderno')))
+    await page.getByRole('dialog').getByLabel('Título').fill('Acessível')
+    await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
+    await page.getByTestId('canvas-host').waitFor()
+    found.push(...(await audit(page, 'editor do caderno')))
+    await page.getByRole('radio', { name: 'Texto', exact: true }).click()
+    found.push(...(await audit(page, 'texto do caderno')))
+
+    await visit('/workspaces', () => page.getByRole('heading', { name: 'Workspaces' }).waitFor())
+    await visit('/configuracoes', () => page.getByRole('heading', { name: 'Configurações' }).waitFor())
+    await visit('/configuracoes/contas', () => page.getByRole('region', { name: 'Conta Empresa' }).waitFor())
+    expect(found).toEqual([])
+  })
+}

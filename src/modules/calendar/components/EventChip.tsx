@@ -32,7 +32,7 @@ export function EventChip({ occurrence: o, categories, pending, onSelect, compac
       style={{ borderLeftColor: color, backgroundColor: tint(color, o.allDay ? 0.45 : 0.3) }}
       title={o.event.title}
     >
-      {!o.allDay && <span className="shrink-0 tabular-nums text-fg-muted">{formatTime(o.start)}</span>}
+      {!o.allDay && <span className="shrink-0 tabular-nums text-fg">{formatTime(o.start)}</span>}
       <span className="min-w-0 flex-1 truncate font-medium">{o.event.title}</span>
       {o.recurring && <Repeat className="size-3 shrink-0 text-fg-muted" aria-label="Recorrente" />}
       {pending && <CloudUpload className="size-3 shrink-0 text-fg-muted" aria-label="Aguardando sincronização" />}

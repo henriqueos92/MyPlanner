@@ -3,8 +3,10 @@ import { ptBR } from 'date-fns/locale'
 import { CloudUpload, Repeat } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { CategoryRow } from '@/infrastructure/supabase/database.types'
+import { blend, readableTextOn } from '@/lib/color'
+import { resolveTheme, useThemeStore } from '@/stores/themeStore'
 import { cn } from '@/lib/utils'
-import { eventColor, tint } from '../lib/colors'
+import { eventColor } from '../lib/colors'
 import { layoutDay } from '../lib/layout'
 import { occurrencesOnDay, type Occurrence } from '../lib/occurrences'
 import { formatTime, formatTimeRange } from '../lib/time'
@@ -44,6 +46,7 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
   const dragRef = useRef<DragState | null>(null)
   const [drag, setDrag] = useState<DragState | null>(null)
   const [now, setNow] = useState(() => new Date())
+  const isDark = resolveTheme(useThemeStore((s) => s.preference)) === 'dark'
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000)
@@ -192,7 +195,8 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
       )}
 
       {/* Grade de horários */}
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      {/* Focável para rolar pelo teclado (WCAG 2.1.1 / axe scrollable-region-focusable). */}
+      <div ref={scrollRef} tabIndex={0} role="region" aria-label="Horários" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-ring">
         <div className="flex" style={{ height: HOUR_PX * 24 }}>
           <div className="relative w-11 shrink-0 sm:w-14">
             {Array.from({ length: 23 }, (_, i) => i + 1).map((h) => (
@@ -225,6 +229,9 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
                   {positioned.map((p) => {
                     const o = p.occurrence
                     const color = eventColor(o.event, categories)
+                    // Fundo opaco calculado + texto com contraste garantido (WCAG AA) nos dois temas.
+                    const background = isDark ? blend(color, '#2B342D', 0.28) : blend(color, '#FFFFFF', 0.6)
+                    const textColor = readableTextOn(background)
                     const isDragging = drag?.occurrence.key === o.key && drag.active
                     const colWidth = 100 / p.columns
                     const heightPx = ((p.endMin - p.startMin) / 60) * HOUR_PX
@@ -233,7 +240,6 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
                         key={o.key}
                         role="button"
                         tabIndex={0}
-                        aria-label={`${o.event.title}, ${formatTimeRange(o.start, o.end)}`}
                         onPointerDown={(e) => onBlockPointerDown(e, o, dayIndex)}
                         onPointerMove={onBlockPointerMove}
                         onPointerUp={onBlockPointerUp}
@@ -249,7 +255,7 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
                           }
                         }}
                         className={cn(
-                          'absolute z-10 select-none overflow-hidden rounded-[6px] border-l-[3px] px-1.5 py-1 text-xs text-fg shadow-soft outline-offset-1',
+                          'absolute z-10 select-none overflow-hidden rounded-[6px] border-l-[3px] px-1.5 py-1 text-xs shadow-soft outline-offset-1',
                           isDragging ? 'z-30 opacity-90 shadow-pop' : 'transition-[filter] hover:brightness-95',
                         )}
                         style={{
@@ -258,7 +264,8 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
                           left: `calc(${p.column * colWidth}% + 2px)`,
                           width: `calc(${colWidth}% - 4px)`,
                           borderLeftColor: color,
-                          backgroundColor: tint(color, 0.55),
+                          backgroundColor: background,
+                          color: textColor,
                           WebkitTouchCallout: 'none',
                           transform: isDragging
                             ? `translate(${drag.deltaDay * drag.colWidth}px, ${(drag.deltaMin / 60) * HOUR_PX}px)`
@@ -271,13 +278,13 @@ export function TimeGridView({ days, occurrences, categories, pendingIds, canEdi
                           {pendingIds.has(o.event.id) && <CloudUpload className="size-3 shrink-0" aria-label="Aguardando sincronização" />}
                         </div>
                         {heightPx > 34 && (
-                          <div className="truncate tabular-nums text-fg-muted">
+                          <div className="truncate tabular-nums opacity-90">
                             {isDragging
                               ? formatTime(new Date(o.start.getTime() + (drag.deltaDay * 1440 + drag.deltaMin) * 60_000))
                               : formatTimeRange(o.start, o.end)}
                           </div>
                         )}
-                        {heightPx > 56 && o.event.location && <div className="truncate text-fg-muted">{o.event.location}</div>}
+                        {heightPx > 56 && o.event.location && <div className="truncate opacity-90">{o.event.location}</div>}
                       </div>
                     )
                   })}
