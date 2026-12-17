@@ -77,4 +77,4 @@ npm test && npm run test:e2e
    (`E2E_SUPABASE=1 npm run test:e2e`).
 2. Registrar o app no Entra e conectar uma conta pessoal e uma corporativa.
 3. Publicar em HTTPS e instalar no iPad pela Tela de Início; validar Pencil, offline e notificações.
-4. Fase 7 do roadmap: projetos, metas, hábitos e relatórios.
+4. ~~Fase 7: projetos, metas e hábitos~~ (feito — [docs/planning.md](planning.md)). Ainda em aberto: relatórios.

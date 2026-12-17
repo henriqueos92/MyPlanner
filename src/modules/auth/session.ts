@@ -5,7 +5,7 @@ import { profileService } from '@/services/profile/profileService'
 import { useAuthStore } from '@/stores/authStore'
 import { useCalendarPrefs } from '@/stores/calendarPrefsStore'
 import { outlookService } from '@/services/outlook/outlookService'
-import { useThemeStore } from '@/stores/themeStore'
+import { isAccent, useThemeStore } from '@/stores/themeStore'
 import { useWorkspaceStore } from '@/stores/workspaceStore'
 
 let currentUserId: string | null = null
@@ -34,6 +34,9 @@ async function activateUser(userId: string): Promise<void> {
   ])
   if (settings && useThemeStore.getState().preference !== settings.theme) {
     useThemeStore.getState().setPreference(settings.theme)
+  }
+  if (settings && isAccent(settings.accent) && useThemeStore.getState().accent !== settings.accent) {
+    useThemeStore.getState().setAccent(settings.accent)
   }
   // Sempre carrega os workspaces; em caso de erro, a tela mostra "Tentar novamente".
   await useWorkspaceStore.getState().load(userId, settings?.active_workspace_id)

@@ -41,7 +41,7 @@ export const profileService = {
 
   async updateSettings(
     userId: string,
-    patch: Partial<Pick<PlannerSettingsRow, 'theme' | 'active_workspace_id'>>,
+    patch: Partial<Pick<PlannerSettingsRow, 'theme' | 'accent' | 'active_workspace_id'>>,
   ): Promise<void> {
     const rows = unwrap(
       await getSupabase().from('planner_settings').update(patch).eq('user_id', userId).select('*'),
@@ -55,6 +55,10 @@ export const profileService = {
 
   async setTheme(userId: string, theme: ThemePreference): Promise<void> {
     await this.updateSettings(userId, { theme })
+  },
+
+  async setAccent(userId: string, accent: string): Promise<void> {
+    await this.updateSettings(userId, { accent })
   },
 }
 

@@ -4,7 +4,7 @@ import { createMockState, installMockBackend, seedOutlook, signInMock, type Mock
 /** Responsividade e desempenho percebido em iPad (paisagem/retrato), iPhone e desktop. */
 test.skip(process.env.E2E_SUPABASE === '1', 'Usa backend simulado')
 
-const PAGES = ['/', '/agenda', '/tarefas', '/lembretes', '/cadernos', '/workspaces', '/configuracoes', '/configuracoes/contas']
+const PAGES = ['/', '/agenda', '/tarefas', '/lembretes', '/cadernos', '/projetos', '/projetos?aba=metas', '/projetos?aba=habitos', '/workspaces', '/configuracoes', '/configuracoes/contas']
 
 async function overflowX(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

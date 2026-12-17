@@ -127,6 +127,7 @@ export type TaskRow = Audit & {
   category_id: string | null
   assignee_id: string | null
   event_id: string | null
+  project_id: string | null
   completed_at: string | null
   sort_order: number
 }
@@ -141,6 +142,56 @@ export type ReminderRow = Audit & {
   event_id: string | null
   task_id: string | null
   completed_at: string | null
+}
+
+export type ProjectStatus = 'planned' | 'active' | 'paused' | 'completed' | 'cancelled'
+
+export type ProjectRow = Audit & {
+  id: string
+  workspace_id: string
+  name: string
+  description: string
+  status: ProjectStatus
+  color: string
+  start_date: string | null
+  due_date: string | null
+  owner_id: string | null
+  sort_order: number
+}
+
+export type GoalRow = Audit & {
+  id: string
+  workspace_id: string
+  title: string
+  description: string
+  project_id: string | null
+  target_date: string | null
+  unit: string
+  start_value: number
+  current_value: number
+  target_value: number
+  completed_at: string | null
+  sort_order: number
+}
+
+export type HabitRow = Audit & {
+  id: string
+  workspace_id: string
+  name: string
+  color: string
+  frequency: 'daily' | 'weekly'
+  weekdays: number[]
+  times_per_week: number
+  goal_id: string | null
+  archived_at: string | null
+  sort_order: number
+}
+
+export type HabitLogRow = Audit & {
+  id: string
+  workspace_id: string
+  habit_id: string
+  log_date: string
 }
 
 export type PageBackgroundKind = 'blank' | 'lined' | 'grid' | 'dotted'
@@ -310,6 +361,10 @@ export type Database = {
       planner_events: Table<EventRow, NoWrite, NoWrite>
       planner_tasks: Table<TaskRow, NoWrite, NoWrite>
       reminders: Table<ReminderRow, NoWrite, NoWrite>
+      planner_projects: Table<ProjectRow, NoWrite, NoWrite>
+      planner_goals: Table<GoalRow, NoWrite, NoWrite>
+      planner_habits: Table<HabitRow, NoWrite, NoWrite>
+      habit_logs: Table<HabitLogRow, NoWrite, NoWrite>
       notebooks: Table<NotebookRow, NoWrite, NoWrite>
       notebook_pages: Table<NotebookPageRow, NoWrite, NoWrite>
       notebook_strokes: Table<NotebookStrokeRow, NoWrite, NoWrite>

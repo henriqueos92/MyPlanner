@@ -80,6 +80,23 @@
   color-scheme: dark;
 }
 
+/* --------------------------------------------------------------------------
+   Cor principal personalizável (Configurações → Aparência).
+   Cada par foi conferido para WCAG AA: no claro, texto branco sobre a cor e a
+   cor como texto sobre fundo/superfícies (≥ 4,5:1); no escuro, texto escuro
+   sobre a cor e a cor como texto sobre as superfícies escuras.
+   -------------------------------------------------------------------------- */
+[data-accent='mist'] { --primary: #4d6878; --primary-soft: #a9c0cf; --ring: #4d6878; }
+[data-accent='lavender'] { --primary: #675d84; --primary-soft: #c1b8d6; --ring: #675d84; }
+[data-accent='terracotta'] { --primary: #94593f; --primary-soft: #e0b597; --ring: #94593f; }
+[data-accent='sand'] { --primary: #735f3c; --primary-soft: #d4c3a0; --ring: #735f3c; }
+[data-accent='rose'] { --primary: #87545a; --primary-soft: #d9b3b3; --ring: #87545a; }
+.dark[data-accent='mist'] { --primary: #a9c0cf; --primary-soft: #4d6878; --ring: #a9c0cf; }
+.dark[data-accent='lavender'] { --primary: #c1b8d6; --primary-soft: #675d84; --ring: #c1b8d6; }
+.dark[data-accent='terracotta'] { --primary: #e0b597; --primary-soft: #94593f; --ring: #e0b597; }
+.dark[data-accent='sand'] { --primary: #d4c3a0; --primary-soft: #735f3c; --ring: #d4c3a0; }
+.dark[data-accent='rose'] { --primary: #d9b3b3; --primary-soft: #87545a; --ring: #d9b3b3; }
+
 @theme inline {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
