@@ -1,5 +1,9 @@
 # Roteiro de teste com contas reais
 
+> **Situação (17/12/2026):** projeto online `MyPlanner` com as 6 migrations aplicadas e as funções
+> `invite-member` e `delete-account` publicadas, com `APP_URL=http://localhost:5173`. Faltam a publicação
+> na Vercel, o registro no Entra e as funções do Outlook.
+
 Ordem recomendada. Senhas, chaves e segredos são digitados **por você**, no painel ou no seu terminal.
 Nenhum deles vai para o repositório.
 
