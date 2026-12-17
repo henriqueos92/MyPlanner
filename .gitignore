@@ -40,3 +40,4 @@ supabase/.branches
 
 # Deno (gerado pelo deno check local)
 supabase/functions/deno.lock
+!.env.supabase-local
