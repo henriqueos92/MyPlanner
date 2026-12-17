@@ -107,3 +107,14 @@ test('conectar conta leva ao login da Microsoft com o tipo escolhido', async ({ 
   await expect(page).toHaveURL(/login\.microsoftonline\.com/)
   expect(state.functionCalls.find((c) => c.name === 'microsoft-auth')?.body).toMatchObject({ account_kind: 'work', write: false })
 })
+
+test('função do Outlook ainda não publicada: mensagem clara em vez de erro técnico', async ({ page }) => {
+  state.tables.connected_accounts = []
+  await page.goto('/configuracoes/contas')
+  // Sem a função publicada, o navegador nem recebe resposta (CORS/404 sem cabeçalhos).
+  await page.route('**/functions/v1/microsoft-auth', (route) => route.abort('failed'))
+  await page.getByRole('button', { name: 'Outlook pessoal' }).click()
+  await page.getByRole('button', { name: 'Continuar para a Microsoft' }).click()
+  await expect(page.getByText(/ainda não foi publicada no servidor/)).toBeVisible()
+  await expect(page.getByText(/is not a function/)).toHaveCount(0)
+})
