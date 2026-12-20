@@ -21,14 +21,18 @@ import type { AccountKind, ConnectedAccountRow } from '@/infrastructure/supabase
 import { requestSync } from '@/infrastructure/sync/runtime'
 import { CONNECT_ERRORS, outlookService } from '@/services/outlook/outlookService'
 import { errorMessage } from '@/lib/utils'
-import { OUTLOOK_WRITE_ENABLED } from '@/services/outlook/config'
+import { OUTLOOK_OAUTH_ENABLED, OUTLOOK_WRITE_ENABLED } from '@/services/outlook/config'
 
 const COLORS = ['#BBC9D2', '#A3B5A5', '#D6C5AA', '#D9C5C0', '#B9C5A6', '#C8C1D8', '#E4C6A5', '#D7CBAF']
 const fmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
+type ConnectMode = 'link' | 'microsoft'
+
 function ConnectDialog({ open, onOpenChange, initialKind }: { open: boolean; onOpenChange: (o: boolean) => void; initialKind: AccountKind }) {
+  const [mode, setMode] = useState<ConnectMode>('link')
   const [kind, setKind] = useState<AccountKind>(initialKind)
   const [label, setLabel] = useState(initialKind === 'personal' ? 'Outlook pessoal' : 'Outlook corporativo')
+  const [url, setUrl] = useState('')
   const [write, setWrite] = useState(false)
   const [busy, setBusy] = useState(false)
   const online = useSyncStatus((s) => s.online)
@@ -36,21 +40,34 @@ function ConnectDialog({ open, onOpenChange, initialKind }: { open: boolean; onO
   async function go() {
     setBusy(true)
     try {
-      await outlookService.connect({ kind, label: label.trim(), write: OUTLOOK_WRITE_ENABLED && write })
+      if (mode === 'microsoft') {
+        await outlookService.connect({ kind, label: label.trim(), write: OUTLOOK_WRITE_ENABLED && write })
+        return // o navegador vai para a Microsoft
+      }
+      const result = await outlookService.connectFeed({ url, kind, label })
+      toast.success(
+        result.events > 0
+          ? `Calendário "${result.name}" conectado: ${result.events} compromisso(s) importado(s).`
+          : `Calendário "${result.name}" conectado. Nenhum compromisso no período (60 dias para trás e 13 meses para frente).`,
+      )
+      onOpenChange(false)
     } catch (e) {
       toast.error(errorMessage(e))
-      setBusy(false)
+    } finally {
+      if (mode === 'link') setBusy(false)
     }
   }
+
+  const ready = online && !!label.trim() && (mode === 'microsoft' || !!url.trim())
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        title="Conectar conta Microsoft"
-        description="Você será levado ao login da Microsoft. O My Planner acessa somente calendários — nunca e-mails, contatos ou arquivos."
+        title="Conectar calendário"
+        description="Somente leitura: reuniões, aniversários e feriados aparecem no planner; nada do que você cria aqui vai para o Outlook."
       >
         <div className="flex flex-col gap-4">
-          <FormField label="Tipo de conta">
+          <FormField label="Tipo de agenda">
             <NativeSelect
               value={kind}
               onChange={(e) => {
@@ -59,14 +76,44 @@ function ConnectDialog({ open, onOpenChange, initialKind }: { open: boolean; onO
                 setLabel(k === 'personal' ? 'Outlook pessoal' : 'Outlook corporativo')
               }}
             >
-              <option value="personal">Pessoal (Outlook.com, Hotmail, Live)</option>
-              <option value="work">Corporativa (Microsoft 365 da empresa)</option>
+              <option value="personal">Pessoal</option>
+              <option value="work">Corporativa (trabalho)</option>
             </NativeSelect>
           </FormField>
           <FormField label="Nome exibido" hint="Como esta agenda aparece nos filtros e nos eventos.">
             <Input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} />
           </FormField>
-          {OUTLOOK_WRITE_ENABLED ? (
+
+          {mode === 'link' ? (
+            <>
+              <FormField label="Link do calendário (ICS)" hint="Começa com https:// ou webcal:// e termina em .ics.">
+                <Input
+                  type="url"
+                  inputMode="url"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  placeholder="https://outlook.office365.com/owa/calendar/…/calendar.ics"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                />
+              </FormField>
+              <details className="rounded-md bg-surface-secondary p-3 text-sm">
+                <summary className="cursor-pointer font-medium">Como gerar o link no Outlook</summary>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-fg-muted">
+                  <li>Abra o Outlook na web (outlook.office.com ou outlook.live.com) com a conta desejada.</li>
+                  <li>Configurações (engrenagem) → Calendário → Calendários compartilhados.</li>
+                  <li>Em “Publicar um calendário”, escolha o calendário e “Pode exibir todos os detalhes”.</li>
+                  <li>Clique em Publicar e copie o link <strong>ICS</strong> (não o HTML).</li>
+                </ol>
+                <p className="mt-2 text-xs text-fg-muted">
+                  Quem tiver o link consegue ver a agenda: o My Planner o guarda cifrado no servidor e nunca o exibe de novo.
+                  Para revogar, desfaça a publicação no Outlook. Mudanças no Outlook podem levar de minutos a algumas horas
+                  para aparecer.
+                </p>
+              </details>
+            </>
+          ) : OUTLOOK_WRITE_ENABLED ? (
             <label className="flex items-start justify-between gap-4 rounded-md bg-surface-secondary p-3 text-sm">
               <span>
                 <span className="block font-medium">Permitir criar e editar eventos</span>
@@ -78,27 +125,35 @@ function ConnectDialog({ open, onOpenChange, initialKind }: { open: boolean; onO
             </label>
           ) : (
             <p className="rounded-md bg-surface-secondary p-3 text-sm">
-              <span className="block font-medium">Somente leitura</span>
+              <span className="block font-medium">Login da Microsoft — somente leitura</span>
               <span className="block text-xs text-fg-muted">
-                O My Planner apenas lê seus calendários (reuniões, aniversários, feriados). Nada do que você cria no planner
-                é enviado ao Outlook.
+                Atualiza em segundos. O My Planner acessa somente calendários — nunca e-mails, contatos ou arquivos.
               </span>
             </p>
           )}
-          {kind === 'work' && (
+          {mode === 'microsoft' && kind === 'work' && (
             <p className="text-xs text-fg-muted">
               Algumas empresas exigem aprovação do administrador para aplicativos externos. Se aparecer essa mensagem, o TI
               precisa conceder consentimento ao My Planner.
             </p>
           )}
-          {!online && <Alert tone="info">Conecte-se à internet para adicionar uma conta.</Alert>}
+          {OUTLOOK_OAUTH_ENABLED && (
+            <button
+              type="button"
+              className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline"
+              onClick={() => setMode(mode === 'link' ? 'microsoft' : 'link')}
+            >
+              {mode === 'link' ? 'Usar login da Microsoft (atualiza em tempo real)' : 'Usar link do calendário (ICS)'}
+            </button>
+          )}
+          {!online && <Alert tone="info">Conecte-se à internet para adicionar uma agenda.</Alert>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancelar
           </Button>
-          <Button onClick={() => void go()} loading={busy} disabled={!online || !label.trim()}>
-            Continuar para a Microsoft
+          <Button onClick={() => void go()} loading={busy} disabled={!ready}>
+            {mode === 'link' ? 'Conectar calendário' : 'Continuar para a Microsoft'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -134,7 +189,9 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
         </span>
         <div className="min-w-0 flex-1">
           <CardTitle className="truncate">{account.label || account.email}</CardTitle>
-          <CardDescription className="truncate">{account.email}</CardDescription>
+          <CardDescription className="truncate">
+            {account.provider === 'ics' ? `Link de calendário · ${account.display_name || 'Calendário'}` : account.email}
+          </CardDescription>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Badge>{account.account_kind === 'personal' ? 'Pessoal' : 'Corporativa'}</Badge>
             <Badge tone={OUTLOOK_WRITE_ENABLED && account.can_write ? 'primary' : 'neutral'}>{OUTLOOK_WRITE_ENABLED && account.can_write ? 'Leitura e escrita' : 'Somente leitura'}</Badge>
@@ -147,7 +204,7 @@ function AccountCard({ account, calendars }: { account: ConnectedAccountRow; cal
         {account.last_error && (
           <Alert tone="error">
             {account.last_error}
-            {account.status === 'needs_reauth' && (
+            {account.status === 'needs_reauth' && account.provider !== 'ics' && (
               <Button
                 size="sm"
                 variant="outline"
@@ -306,11 +363,11 @@ export function ConnectedAccountsPage() {
       </Link>
       <PageHeader
         title="Contas conectadas"
-        description="Centralize os calendários do Outlook pessoal e corporativo, sem misturar as origens."
+        description="Veja no planner as agendas do Outlook pessoal e corporativo (somente leitura), sem misturar as origens."
         actions={
           accounts.length > 0 && (
             <Button onClick={() => setConnectKind('work')}>
-              <Plus /> Conectar conta
+              <Plus /> Conectar agenda
             </Button>
           )
         }
@@ -322,7 +379,7 @@ export function ConnectedAccountsPage() {
           <EmptyState
             icon={CalendarCheck}
             title="Nenhuma conta conectada"
-            description="Conecte quantas contas Microsoft quiser. Seus compromissos aparecem juntos na agenda, cada um com a cor e a origem da sua conta."
+            description="Conecte quantas agendas quiser. Seus compromissos aparecem juntos na agenda do planner, cada um com a cor e a origem da sua conta."
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button onClick={() => setConnectKind('personal')}>
@@ -347,8 +404,8 @@ export function ConnectedAccountsPage() {
         <CardContent className="flex gap-3 pt-5 text-sm text-fg-muted">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
           <p>
-            O My Planner pede apenas acesso aos calendários (Calendars.Read, ou Calendars.ReadWrite se você permitir a
-            escrita). Os tokens ficam criptografados no servidor e nunca chegam a este dispositivo.
+            O My Planner apenas lê seus calendários. Links de calendário e tokens da Microsoft ficam criptografados no
+            servidor e nunca chegam a este dispositivo; nada do que você cria no planner é enviado ao Outlook.
           </p>
         </CardContent>
       </Card>

@@ -242,6 +242,36 @@ function handleFunction(route: Route, state: MockState, name: string, body: Reco
   switch (name) {
     case 'microsoft-auth':
       return json(route, { url: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=e2e' })
+    case 'ics-connect': {
+      // Simula o servidor: valida o link, cria a "conta" de link e importa um compromisso.
+      if (!String(body.url ?? '').includes('outlook.office365.com'))
+        return json(route, { error: 'Por enquanto são aceitos links do Outlook, Google Agenda e iCloud.' }, 400)
+      const now = new Date().toISOString()
+      const accountId = crypto.randomUUID()
+      const calendarId = crypto.randomUUID()
+      const audit = { created_at: now, updated_at: now, version: 1 }
+      t.connected_accounts.push({
+        id: accountId, user_id: state.user.id, provider: 'ics', provider_account_id: 'hash', tenant_id: null, email: '',
+        display_name: 'Calendário', label: body.label, account_kind: body.account_kind, color: '#BFCFDC', scopes: [],
+        can_write: false, status: 'active', last_error: null, last_synced_at: now, ...audit,
+      })
+      t.external_calendars.push({
+        id: calendarId, user_id: state.user.id, connected_account_id: accountId, external_calendar_id: 'ics', name: 'Calendário',
+        color: '#BFCFDC', provider_color: null, owner_email: '', is_default: true, can_edit: false, is_selected: true,
+        sync_status: 'ok', sync_error: null, last_synced_at: now, ...audit,
+      })
+      const start = new Date()
+      start.setHours(10, 0, 0, 0)
+      t.external_events.push({
+        id: crypto.randomUUID(), user_id: state.user.id, connected_account_id: accountId, external_calendar_id: calendarId,
+        provider: 'ics', external_event_id: 'daily::1', series_master_id: null, ical_uid: 'daily', event_type: 'singleInstance',
+        title: 'Reunião do link ICS', location: '', description: '', starts_at: start.toISOString(),
+        ends_at: new Date(start.getTime() + 3_600_000).toISOString(), all_day: false, timezone: 'UTC', is_cancelled: false,
+        show_as: 'busy', organizer: null, attendees: [], web_link: null, online_meeting_url: null, change_key: null,
+        original_updated_at: null, sync_status: 'synced', deleted_at: null, ...audit,
+      })
+      return json(route, { account_id: accountId, name: 'Calendário', events: 1, truncated: false })
+    }
     case 'outlook-sync':
       return json(route, { results: t.connected_accounts.map((a) => ({ accountId: a.id, ok: true, calendars: [] })) })
     case 'outlook-disconnect': {

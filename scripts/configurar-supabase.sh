@@ -34,15 +34,17 @@ ORIGINS="$APP_URL,http://localhost:5173,http://localhost:4173"
 
 ARGS=(APP_URL="$APP_URL" ALLOWED_ORIGINS="$ORIGINS")
 
-read -r -p "Configurar o Outlook agora? [s/N] " ms
+# Chave que cifra links de calendário (.ics) e tokens da Microsoft. Gerada aqui, nunca exibida.
+if $SB secrets list 2>/dev/null | grep -q TOKEN_ENCRYPTION_KEY; then
+  echo "  TOKEN_ENCRYPTION_KEY já existe — mantida (trocar invalidaria as agendas conectadas)."
+else
+  ARGS+=(TOKEN_ENCRYPTION_KEY="$(openssl rand -base64 32)")
+fi
+
+read -r -p "Configurar também o login oficial da Microsoft (exige registro no Entra)? [s/N] " ms
 if [[ "$ms" =~ ^[sS]$ ]]; then
   read -r -p "MS_CLIENT_ID (Application ID do Entra): " MS_CLIENT_ID
   read -r -s -p "MS_CLIENT_SECRET (Value do segredo, não aparece ao digitar): " MS_CLIENT_SECRET; echo
-  if $SB secrets list 2>/dev/null | grep -q TOKEN_ENCRYPTION_KEY; then
-    echo "  TOKEN_ENCRYPTION_KEY já existe — mantida (trocar invalidaria as contas conectadas)."
-  else
-    ARGS+=(TOKEN_ENCRYPTION_KEY="$(openssl rand -base64 32)")
-  fi
   CRON_SECRET="$(openssl rand -hex 32)"
   ARGS+=(MS_CLIENT_ID="$MS_CLIENT_ID" MS_CLIENT_SECRET="$MS_CLIENT_SECRET" MS_TENANT=common CRON_SECRET="$CRON_SECRET" OUTLOOK_WEBHOOKS=on)
 fi
@@ -51,7 +53,7 @@ echo "▶ Gravando secrets das Edge Functions"
 $SB secrets set "${ARGS[@]}" >/dev/null
 
 echo "▶ Publicando Edge Functions"
-for f in invite-member delete-account microsoft-auth outlook-sync outlook-write outlook-disconnect; do
+for f in invite-member delete-account ics-connect outlook-sync outlook-disconnect microsoft-auth outlook-write; do
   $SB functions deploy "$f" --use-api
 done
 for f in microsoft-callback outlook-webhook outlook-maintenance; do

@@ -1,5 +1,6 @@
-// Sincroniza (Delta Query) os calendários selecionados das contas do usuário.
+// Sincroniza os calendários das contas do usuário: Microsoft (Delta Query) e links .ics.
 import { corsHeaders, json } from '../_shared/http.ts'
+import { syncIcsAccount } from '../_shared/ics/runtime.ts'
 import { adminClient, authenticatedUser, syncAccount, type AccountRow } from '../_shared/microsoft/runtime.ts'
 
 Deno.serve(async (req) => {
@@ -12,7 +13,7 @@ Deno.serve(async (req) => {
   const admin = adminClient()
   let query = admin
     .from('connected_accounts')
-    .select('id, user_id, email, label, account_kind, scopes, can_write, status')
+    .select('id, user_id, provider, email, label, account_kind, scopes, can_write, status')
     .eq('user_id', user.id)
     .neq('status', 'needs_reauth')
   if (body.account_id) query = query.eq('id', body.account_id)
@@ -22,7 +23,12 @@ Deno.serve(async (req) => {
   const deadline = Date.now() + 100_000 // margem dentro do limite da Edge Function
   const results = []
   for (const account of (accounts ?? []) as AccountRow[]) {
-    results.push(await syncAccount(admin, account, { deadline, refreshCalendarList: body.refresh_calendars, onlyCalendarId: body.calendar_id }))
+    if (Date.now() > deadline) break
+    results.push(
+      account.provider === 'ics'
+        ? await syncIcsAccount(admin, account)
+        : await syncAccount(admin, account, { deadline, refreshCalendarList: body.refresh_calendars, onlyCalendarId: body.calendar_id }),
+    )
   }
   return json(req, { results })
 })

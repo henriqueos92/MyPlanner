@@ -60,7 +60,7 @@ export function runInBackground(p: Promise<unknown>): void {
 }
 
 let keyPromise: Promise<CryptoKey> | null = null
-function tokenKey(): Promise<CryptoKey> {
+export function tokenKey(): Promise<CryptoKey> {
   keyPromise ??= importTokenKey(env('TOKEN_ENCRYPTION_KEY'))
   return keyPromise
 }
@@ -68,6 +68,8 @@ function tokenKey(): Promise<CryptoKey> {
 export interface AccountRow {
   id: string
   user_id: string
+  /** 'microsoft' (integração oficial) ou 'ics' (link publicado, somente leitura). */
+  provider?: string
   email: string
   label: string
   account_kind: 'personal' | 'work'
@@ -314,7 +316,7 @@ export function eventRowFromGraph(account: AccountRow, calendarId: string, e: Gr
 }
 
 export async function loadAccount(admin: SupabaseClient, accountId: string, userId?: string): Promise<AccountRow | null> {
-  let q = admin.from('connected_accounts').select('id, user_id, email, label, account_kind, scopes, can_write, status').eq('id', accountId)
+  let q = admin.from('connected_accounts').select('id, user_id, provider, email, label, account_kind, scopes, can_write, status').eq('id', accountId)
   if (userId) q = q.eq('user_id', userId)
   const { data } = await q.maybeSingle()
   return (data as AccountRow | null) ?? null

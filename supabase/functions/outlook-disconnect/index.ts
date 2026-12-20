@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   if (!account) return json(req, { error: 'Conta não encontrada' }, 404)
 
   // Melhor esforço: remove webhooks na Microsoft (a conta pode já estar sem acesso).
-  try {
+  if (account.provider !== 'ics') try {
     const graph = graphFor(admin, account)
     const { data: calendars } = await admin.from('external_calendars').select('id').eq('connected_account_id', account.id)
     for (const cal of calendars ?? []) {

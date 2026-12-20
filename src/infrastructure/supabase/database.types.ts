@@ -204,7 +204,11 @@ export type NotebookRow = Audit & {
   color: string
   category_id: string | null
   sort_order: number
+  /** 'journal' = Diário (páginas do dia). Registros antigos podem não ter o campo. */
+  kind: NotebookKind
 }
+
+export type NotebookKind = 'notebook' | 'journal'
 
 export type NotebookPageRow = Audit & {
   id: string
@@ -216,6 +220,8 @@ export type NotebookPageRow = Audit & {
   width: number
   height: number
   sort_order: number
+  /** Data da página do dia (só no Diário). */
+  page_date: string | null
 }
 
 export type NotebookStrokeRow = Audit & {
@@ -248,7 +254,7 @@ export type AccountKind = 'personal' | 'work'
 export type ConnectedAccountRow = {
   id: string
   user_id: string
-  provider: 'microsoft'
+  provider: 'microsoft' | 'ics'
   provider_account_id: string
   tenant_id: string | null
   email: string

@@ -100,9 +100,10 @@ test('conectar conta leva ao login da Microsoft com o tipo escolhido', async ({ 
   await page.route('https://login.microsoftonline.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Microsoft</h1>' }))
   await page.goto('/configuracoes/contas')
   await page.getByRole('button', { name: 'Outlook corporativo' }).click()
+  await page.getByRole('button', { name: /Usar login da Microsoft/ }).click()
   // Somente leitura: não há opção de permitir escrita.
   await expect(page.getByRole('switch', { name: 'Permitir criar e editar eventos' })).toHaveCount(0)
-  await expect(page.getByRole('dialog')).toContainText('Nada do que você cria no planner é enviado ao Outlook')
+  await expect(page.getByRole('dialog')).toContainText('nada do que você cria aqui vai para o Outlook')
   await page.getByRole('button', { name: 'Continuar para a Microsoft' }).click()
   await expect(page).toHaveURL(/login\.microsoftonline\.com/)
   expect(state.functionCalls.find((c) => c.name === 'microsoft-auth')?.body).toMatchObject({ account_kind: 'work', write: false })
@@ -114,7 +115,29 @@ test('função do Outlook ainda não publicada: mensagem clara em vez de erro t�
   // Sem a função publicada, o navegador nem recebe resposta (CORS/404 sem cabeçalhos).
   await page.route('**/functions/v1/microsoft-auth', (route) => route.abort('failed'))
   await page.getByRole('button', { name: 'Outlook pessoal' }).click()
+  await page.getByRole('button', { name: /Usar login da Microsoft/ }).click()
   await page.getByRole('button', { name: 'Continuar para a Microsoft' }).click()
   await expect(page.getByText(/ainda não foi publicada no servidor/)).toBeVisible()
   await expect(page.getByText(/is not a function/)).toHaveCount(0)
+})
+
+test('conectar agenda pelo link ICS: eventos aparecem na agenda, somente leitura', async ({ page }) => {
+  state.tables.connected_accounts = []
+  state.tables.external_calendars = []
+  state.tables.external_events = []
+  await page.goto('/configuracoes/contas')
+  await page.getByRole('button', { name: 'Outlook corporativo' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('nada do que você cria aqui vai para o Outlook')
+  const link = dialog.getByLabel('Link do calendário (ICS)')
+  await link.fill('https://exemplo.com/agenda.ics')
+  await dialog.getByRole('button', { name: 'Conectar calendário' }).click()
+  await expect(page.getByText('Por enquanto são aceitos links do Outlook')).toBeVisible()
+  await link.fill('webcal://outlook.office365.com/owa/calendar/abc/def/calendar.ics')
+  await dialog.getByRole('button', { name: 'Conectar calendário' }).click()
+  await expect(page.getByText(/conectado: 1 compromisso/)).toBeVisible()
+  expect(state.functionCalls.find((c) => c.name === 'ics-connect')?.body).toMatchObject({ account_kind: 'work', label: 'Outlook corporativo' })
+  await expect(page.getByRole('region', { name: 'Conta Outlook corporativo' })).toContainText('Link de calendário')
+  await page.goto('/agenda?visao=day')
+  await expect(page.getByText('Reunião do link ICS').first()).toBeVisible()
 })

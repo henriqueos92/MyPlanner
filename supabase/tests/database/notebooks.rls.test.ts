@@ -207,4 +207,18 @@ describe('restaurar (desfazer exclusão)', () => {
     await apply(alice, 'stroke', 'delete', id, {}, 1)
     expect((await apply(bob, 'stroke', 'restore', id, {}, 2)).code).toBe('42501')
   })
+
+  it('Diário: um por workspace, uma página por dia; o tipo não muda', async () => {
+    const journal = crypto.randomUUID()
+    expect((await apply(alice, 'notebook', 'create', journal, { title: 'Diário', kind: 'journal' })).status).toBe('applied')
+    expect((await apply(alice, 'notebook', 'create', crypto.randomUUID(), { title: 'Outro', kind: 'journal' })).status).toBe('rejected')
+    expect((await apply(alice, 'notebook', 'create', crypto.randomUUID(), { title: 'X', kind: 'agenda' })).status).toBe('rejected')
+    const day = crypto.randomUUID()
+    expect((await apply(alice, 'page', 'create', day, { notebook_id: journal, title: 'Hoje', page_date: '2026-12-20' })).status).toBe('applied')
+    expect((await apply(alice, 'page', 'create', crypto.randomUUID(), { notebook_id: journal, page_date: '2026-12-20' })).status).toBe('rejected')
+    expect((await apply(alice, 'notebook', 'update', journal, { kind: 'notebook' }, 1)).status).toBe('rejected')
+    // Excluída a página, o dia pode ganhar outra.
+    expect((await apply(alice, 'page', 'delete', day, {}, 1)).status).toBe('applied')
+    expect((await apply(alice, 'page', 'create', crypto.randomUUID(), { notebook_id: journal, page_date: '2026-12-20' })).status).toBe('applied')
+  })
 })

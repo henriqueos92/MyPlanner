@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import type { SourceMode } from '@/infrastructure/supabase/database.types'
 import { isSourceVisible, type CalendarSource } from '@/modules/calendar/lib/sources'
 
-export type CalendarView = 'day' | 'week' | 'month' | 'list'
+export type CalendarView = 'day' | 'week' | 'month' | 'year' | 'list'
 
 export interface CalendarPrefs {
   view: CalendarView

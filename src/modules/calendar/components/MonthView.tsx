@@ -36,7 +36,7 @@ export function MonthView({ cursor, days, occurrences, tasks, categories, pendin
           </div>
         ))}
       </div>
-      <div className="grid flex-1 auto-rows-fr grid-cols-7">
+      <div className="grid min-h-0 flex-1 auto-rows-[minmax(0,1fr)] grid-cols-7">
         {days.map((day) => {
           const items = occurrencesOnDay(occurrences, day)
           const dayTasks = tasksByDay.get(dateKey(day)) ?? []
@@ -45,7 +45,7 @@ export function MonthView({ cursor, days, occurrences, tasks, categories, pendin
             <div
               key={day.toISOString()}
               className={cn(
-                'flex min-h-20 min-w-0 flex-col gap-0.5 border-b border-l border-border p-1 first:border-l-0 [&:nth-child(7n+1)]:border-l-0',
+                'flex min-h-16 min-w-0 flex-col gap-0.5 overflow-hidden border-b border-l border-border p-1 first:border-l-0 [&:nth-child(7n+1)]:border-l-0',
                 !isSameMonth(day, cursor) && 'bg-background/60',
                 canEdit && 'cursor-cell',
               )}

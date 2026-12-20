@@ -2,7 +2,8 @@ import { AlertCircle } from 'lucide-react'
 import { Outlet } from 'react-router'
 import { MobileHeader } from '@/components/navigation/MobileHeader'
 import { MobileNav } from '@/components/navigation/MobileNav'
-import { Sidebar } from '@/components/navigation/Sidebar'
+import { PlannerTabs } from '@/components/navigation/PlannerTabs'
+import { TopBar } from '@/components/navigation/TopBar'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
 import { Button } from '@/components/ui/button'
 import { EmptyState, FullPageSpinner } from '@/components/ui/states'
@@ -28,14 +29,18 @@ export function AppLayout() {
     )
 
   return (
-    <div className="flex min-h-dvh pr-safe">
-      <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <MobileHeader />
-        <OfflineBanner />
-        <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10 lg:px-10 lg:pt-10">
-          {content}
-        </main>
+    <div className="flex min-h-dvh flex-col">
+      <TopBar />
+      <MobileHeader />
+      <OfflineBanner />
+      <div className="flex flex-1 md:pl-safe">
+        {/* A "folha" do planner; as abas de ano/mês ficam presas na borda direita. */}
+        <div className="flex min-w-0 flex-1 flex-col md:my-3 md:ml-3 md:rounded-l-xl md:border md:border-r-0 md:border-border md:bg-surface md:shadow-soft">
+          <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10 lg:px-8 lg:pt-8">
+            {content}
+          </main>
+        </div>
+        <PlannerTabs />
       </div>
       <MobileNav />
     </div>

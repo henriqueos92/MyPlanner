@@ -33,7 +33,7 @@ for (const scheme of ['light', 'dark'] as const) {
   })
 
   test(`telas do app sem violações (${scheme})`, async ({ page }) => {
-    test.setTimeout(180_000) // percorre o app inteiro
+    test.setTimeout(360_000) // percorre o app inteiro (cada tela também audita as abas de ano/mês)
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
     const state = createMockState()
     seedOutlook(state)

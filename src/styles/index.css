@@ -4,75 +4,92 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   My Planner — Calm & Neutral | Sage Edition
+   My Planner — Papel creme & Terracota
    Tokens centralizados. Componentes usam apenas as variáveis abaixo.
+   Contrastes conferidos (WCAG AA): primária × branco 6,0:1; primária como
+   texto sobre o fundo 5,5:1 e sobre a superfície bege 4,9:1.
    ========================================================================== */
 :root {
-  --background: #f7f6f2;
-  --surface: #ffffff;
-  --surface-secondary: #eae7df;
+  --background: #f8f3ec;
+  --surface: #fffcf7;
+  --surface-secondary: #f0e7da;
 
-  --primary: #536b5b;
-  --primary-soft: #a3b5a5;
+  --primary: #9a4d2c;
+  --primary-soft: #e8c4a8;
   --primary-foreground: #ffffff;
-  --accent: #d6c5aa;
+  --accent: #e8cdb4;
 
-  --text-primary: #343a35;
-  /* #85877F tem contraste 3,6:1 sobre o fundo; para texto usamos um tom mais
-     escuro que passa WCAG AA (≥ 4,5:1) também sobre as superfícies bege
-     (#EAE7DF), mantendo o original para elementos não textuais. */
-  --text-secondary: #5e605a;
-  --text-tertiary: #85877f;
+  --text-primary: #3d302a;
+  --text-secondary: #6b5a50;
+  --text-tertiary: #9a8a7e;
 
-  --border: #e5e2da;
-  --ring: #536b5b;
+  --border: #e8ddcf;
+  --ring: #9a4d2c;
 
-  --success: #64866b;
+  --success: #6f8a5f;
   --warning: #c69b58;
   --danger: #bd716b;
   --danger-strong: #a4554f;
   --info: #7d9eaf;
 
-  --dusty-rose: #d9c5c0;
-  --misty-blue: #bbc9d2;
-  --oat-beige: #d7cbaf;
-  --olive-mist: #b9c5a6;
-  --lavender: #c8c1d8;
-  --soft-terracotta: #e4c6a5;
+  --dusty-rose: #e6c6c0;
+  --misty-blue: #bfcfdc;
+  --oat-beige: #e2d3b8;
+  --olive-mist: #c9d2b0;
+  --lavender: #cdc5e3;
+  --soft-terracotta: #ebc6a6;
+
+  /* Abas do planner (anos e meses) — pastéis com texto escuro (≥ 7:1). */
+  --tab-ink: #3d302a;
+  --tab-year: #d8d0ee;
+  --tab-1: #c9c3e6;
+  --tab-2: #e2c4e3;
+  --tab-3: #f1c6c9;
+  --tab-4: #f5d3bb;
+  --tab-5: #f3e3aa;
+  --tab-6: #d9e8b3;
+  --tab-7: #c2e3c8;
+  --tab-8: #b8e2dc;
+  --tab-9: #bcd8ee;
+  --tab-10: #c6cef0;
+  --tab-11: #d5c6ec;
+  --tab-12: #e9c3d7;
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-xl: 24px;
 
-  --shadow-soft: 0 1px 2px rgb(52 58 53 / 0.04), 0 4px 16px rgb(52 58 53 / 0.05);
-  --shadow-pop: 0 8px 32px rgb(52 58 53 / 0.12);
+  --shadow-soft: 0 1px 2px rgb(61 48 42 / 0.05), 0 4px 16px rgb(61 48 42 / 0.06);
+  --shadow-pop: 0 8px 32px rgb(61 48 42 / 0.14);
 
   color-scheme: light;
 }
 
 .dark {
-  --background: #222923;
-  --surface: #2b342d;
-  --surface-secondary: #303a33;
+  --background: #221c18;
+  --surface: #2b241f;
+  --surface-secondary: #352c26;
 
-  --primary: #a3b5a5;
-  --primary-soft: #536b5b;
-  --primary-foreground: #1c221d;
-  --accent: #b9a98f;
+  --primary: #e2a882;
+  --primary-soft: #7a4a33;
+  --primary-foreground: #2a1c14;
+  --accent: #b9967a;
 
-  --text-primary: #e8e9e2;
-  --text-secondary: #adb5ab;
-  --text-tertiary: #8d968b;
+  --text-primary: #f1e8df;
+  --text-secondary: #c2b2a5;
+  --text-tertiary: #9c8c80;
 
-  --border: #414b42;
-  --ring: #a3b5a5;
+  --border: #463a32;
+  --ring: #e2a882;
 
-  --success: #91b497;
+  --success: #a3bd8f;
   --warning: #d4b477;
   --danger: #d28b83;
   --danger-strong: #d28b83;
   --info: #9bb8c7;
+
+  --tab-ink: #2a201b;
 
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 16px rgb(0 0 0 / 0.18);
   --shadow-pop: 0 8px 32px rgb(0 0 0 / 0.35);
@@ -81,19 +98,17 @@
 }
 
 /* --------------------------------------------------------------------------
-   Cor principal personalizável (Configurações → Aparência).
-   Cada par foi conferido para WCAG AA: no claro, texto branco sobre a cor e a
-   cor como texto sobre fundo/superfícies (≥ 4,5:1); no escuro, texto escuro
-   sobre a cor e a cor como texto sobre as superfícies escuras.
+   Cor principal personalizável (Configurações → Aparência). O padrão é a
+   terracota acima. Cada par foi conferido para WCAG AA.
    -------------------------------------------------------------------------- */
+[data-accent='olive'] { --primary: #536b5b; --primary-soft: #a3b5a5; --ring: #536b5b; }
 [data-accent='mist'] { --primary: #4d6878; --primary-soft: #a9c0cf; --ring: #4d6878; }
 [data-accent='lavender'] { --primary: #675d84; --primary-soft: #c1b8d6; --ring: #675d84; }
-[data-accent='terracotta'] { --primary: #94593f; --primary-soft: #e0b597; --ring: #94593f; }
 [data-accent='sand'] { --primary: #735f3c; --primary-soft: #d4c3a0; --ring: #735f3c; }
 [data-accent='rose'] { --primary: #87545a; --primary-soft: #d9b3b3; --ring: #87545a; }
+.dark[data-accent='olive'] { --primary: #a3b5a5; --primary-soft: #536b5b; --ring: #a3b5a5; }
 .dark[data-accent='mist'] { --primary: #a9c0cf; --primary-soft: #4d6878; --ring: #a9c0cf; }
 .dark[data-accent='lavender'] { --primary: #c1b8d6; --primary-soft: #675d84; --ring: #c1b8d6; }
-.dark[data-accent='terracotta'] { --primary: #e0b597; --primary-soft: #94593f; --ring: #e0b597; }
 .dark[data-accent='sand'] { --primary: #d4c3a0; --primary-soft: #735f3c; --ring: #d4c3a0; }
 .dark[data-accent='rose'] { --primary: #d9b3b3; --primary-soft: #87545a; --ring: #d9b3b3; }
 

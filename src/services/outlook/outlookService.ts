@@ -11,7 +11,7 @@ async function invoke<T>(name: string, body: Record<string, unknown>): Promise<T
   if (error) {
     const { status, message } = await readFunctionError(error)
     if (status === 404 || (status === null && navigator.onLine)) {
-      throw new AppError('A integração com o Outlook ainda não foi publicada no servidor. Conclua o registro no Microsoft Entra e publique as funções do Outlook.')
+      throw new AppError('A conexão de calendários ainda não foi publicada no servidor.')
     }
     if (status === null) throw new AppError('Sem conexão. Tente novamente quando estiver online.')
     throw new AppError(message ?? toAppError(error).message)
@@ -50,6 +50,17 @@ export const outlookService = {
     })
     if (!url?.startsWith('https://login.microsoftonline.com/')) throw new AppError('Resposta de autenticação inválida.')
     window.location.assign(url)
+  },
+
+  /** Conecta um calendário pelo link publicado (.ics) — somente leitura. */
+  async connectFeed(p: { url: string; kind: AccountKind; label: string }): Promise<{ name: string; events: number; truncated: boolean }> {
+    const result = await invoke<{ name: string; events: number; truncated: boolean }>('ics-connect', {
+      url: p.url.trim(),
+      account_kind: p.kind,
+      label: p.label.trim(),
+    })
+    await requestSync()
+    return result
   },
 
   async syncNow(p: { accountId?: string; refreshCalendars?: boolean } = {}) {

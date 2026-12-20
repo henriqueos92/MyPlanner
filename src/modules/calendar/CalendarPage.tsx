@@ -1,7 +1,7 @@
 import { addHours } from 'date-fns'
-import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, NotebookPen, Plus, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,8 +16,11 @@ import { CategoryManagerDialog } from '@/modules/categories/CategoryManagerDialo
 import { eventService, type EditScope, type EventInput } from '@/services/calendar/eventService'
 import { permissions } from '@/services/workspace/permissions'
 import { isCategoryVisible, useCalendarPrefs, type CalendarView } from '@/stores/calendarPrefsStore'
+import { DATE_PARAM, parseDateParam, parseView, VIEW_PARAM } from './lib/agendaUrl'
+import { YearView } from './components/YearView'
 import { useActiveWorkspace } from '@/stores/workspaceStore'
 import { errorMessage } from '@/lib/utils'
+import { journalService } from '@/services/notebooks/journalService'
 import { CalendarFilters } from './components/CalendarFilters'
 import { EventDetailsDialog } from './components/EventDetailsDialog'
 import { EventFormDialog, type DestinationOption, type EventFormInitial } from './components/EventFormDialog'
@@ -36,6 +39,7 @@ const VIEWS: { value: CalendarView; label: string }[] = [
   { value: 'day', label: 'Dia' },
   { value: 'week', label: 'Semana' },
   { value: 'month', label: 'Mês' },
+  { value: 'year', label: 'Ano' },
   { value: 'list', label: 'Lista' },
 ]
 
@@ -55,11 +59,28 @@ export function CalendarPage() {
   const sourcesData = useCalendarSources(workspace?.name ?? '')
   const [confirmExternalDelete, setConfirmExternalDelete] = useState<{ occurrence: Occurrence; scope: 'this' | 'series' } | null>(null)
 
-  const [cursor, setCursor] = useState(() => new Date())
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Occurrence | null>(null)
   const [scopeFor, setScopeFor] = useState<{ action: 'edit' | 'delete'; occurrence: Occurrence } | null>(null)
   const [params, setParams] = useSearchParams()
+  // Data e visão vêm do endereço (/agenda?visao=month&data=2026-03-01): as abas de ano/mês
+  // do planner apontam para cá, e voltar/avançar no navegador funciona.
+  const dateParam = params.get(DATE_PARAM)
+  const cursor = useMemo(() => parseDateParam(dateParam) ?? new Date(), [dateParam])
+  const view: CalendarView = parseView(params.get(VIEW_PARAM)) ?? prefs.view
+  const go = (nextView: CalendarView, date: Date) => {
+    setParams(
+      (p) => {
+        p.set(VIEW_PARAM, nextView)
+        p.set(DATE_PARAM, dateKey(date))
+        return p
+      },
+      { replace: true },
+    )
+    if (nextView !== prefs.view && nextView !== 'year') prefs.set({ view: nextView })
+  }
+  const setCursor = (date: Date) => go(view, date)
+  const navigate = useNavigate()
   const [form, setForm] = useState<FormState | null>(() => {
     if (params.get('novo') !== '1') return null
     const start = new Date()
@@ -73,7 +94,7 @@ export function CalendarPage() {
   const [categoriesOpen, setCategoriesOpen] = useState(false)
 
   const canEdit = workspace ? permissions.canEditContent(workspace.role) : false
-  const range = useMemo(() => viewRange(prefs.view, cursor, prefs.weekStartsOn), [prefs.view, cursor, prefs.weekStartsOn])
+  const range = useMemo(() => viewRange(view, cursor, prefs.weekStartsOn), [view, cursor, prefs.weekStartsOn])
 
   const occurrences = useMemo(() => {
     const q = search.trim().toLocaleLowerCase('pt-BR')
@@ -102,10 +123,32 @@ export function CalendarPage() {
 
   // Limpa o parâmetro ?novo=1 (o formulário já foi aberto na inicialização do estado).
   useEffect(() => {
-    if (params.has('novo')) setParams({}, { replace: true })
+    if (params.has('novo'))
+      setParams(
+        (p) => {
+          p.delete('novo')
+          return p
+        },
+        { replace: true },
+      )
   }, [params, setParams])
 
   if (!workspace) return null
+
+  /** Abre a página do dia (escrita à mão, texto e imagens) no Diário do workspace. */
+  async function openDayPage() {
+    if (!workspace) return
+    try {
+      const target = await journalService.openDay(workspace.id, dateKey(cursor), canEdit)
+      if (!target) {
+        toast.info('Ainda não há página para este dia, e você tem acesso somente de leitura neste workspace.')
+        return
+      }
+      navigate(`/cadernos/${target.notebookId}?pagina=${target.pageId}`)
+    } catch (e) {
+      toast.error(errorMessage(e))
+    }
+  }
 
   function openCreate(start: Date, allDay: boolean) {
     const end = addHours(start, 1)
@@ -217,10 +260,15 @@ export function CalendarPage() {
   const defaultStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), now.getHours() + 1)
 
   return (
-    <div className="flex h-[calc(100dvh-11rem)] min-h-[560px] flex-col gap-4 md:h-[calc(100dvh-5rem)] lg:h-[calc(100dvh-7.5rem)]">
+    <div className="flex h-[calc(100dvh-11rem)] min-h-[560px] flex-col gap-4 md:h-[calc(100dvh-9.5rem)] lg:h-[calc(100dvh-10rem)]">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="mr-auto text-xl font-semibold tracking-tight md:text-2xl">{viewTitle(prefs.view, cursor, prefs.weekStartsOn)}</h1>
+          <h1 className="mr-auto text-xl font-semibold tracking-tight md:text-2xl">{viewTitle(view, cursor, prefs.weekStartsOn)}</h1>
+          {view === 'day' && (
+            <Button variant="outline" onClick={() => void openDayPage()}>
+              <NotebookPen /> Página do dia
+            </Button>
+          )}
           {canCreate && (
             <Button onClick={() => openCreate(defaultStart, false)}>
               <Plus /> <span className="hidden sm:inline">Novo evento</span>
@@ -233,14 +281,14 @@ export function CalendarPage() {
             <Button variant="outline" onClick={() => setCursor(new Date())}>
               Hoje
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Anterior" onClick={() => setCursor(shiftCursor(prefs.view, cursor, -1))}>
+            <Button variant="ghost" size="icon" aria-label="Anterior" onClick={() => setCursor(shiftCursor(view, cursor, -1))}>
               <ChevronLeft />
             </Button>
-            <Button variant="ghost" size="icon" aria-label="Próximo" onClick={() => setCursor(shiftCursor(prefs.view, cursor, 1))}>
+            <Button variant="ghost" size="icon" aria-label="Próximo" onClick={() => setCursor(shiftCursor(view, cursor, 1))}>
               <ChevronRight />
             </Button>
           </div>
-          <Segmented label="Visualização" value={prefs.view} onChange={(view) => prefs.set({ view })} options={VIEWS} className="order-last w-full sm:order-none sm:w-auto" />
+          <Segmented label="Visualização" value={view} onChange={(next) => go(next, cursor)} options={VIEWS} className="order-last w-full sm:order-none sm:w-auto" />
           <div className="relative ml-auto min-w-40 flex-1 sm:max-w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted" aria-hidden />
             <Input
@@ -258,7 +306,16 @@ export function CalendarPage() {
 
       {!canEdit && <p className="-mt-2 text-xs text-fg-muted">Você tem acesso somente de leitura neste workspace.</p>}
 
-      {prefs.view === 'month' && (
+      {view === 'year' && (
+        <YearView
+          cursor={cursor}
+          occurrences={occurrences}
+          weekStartsOn={prefs.weekStartsOn}
+          onOpenMonth={(d) => go('month', d)}
+          onOpenDay={(d) => go('day', d)}
+        />
+      )}
+      {view === 'month' && (
         <MonthView
           cursor={cursor}
           days={range.days}
@@ -269,13 +326,10 @@ export function CalendarPage() {
           canEdit={canEdit}
           onSelect={setSelected}
           onCreateAt={openCreate}
-          onOpenDay={(d) => {
-            setCursor(d)
-            prefs.set({ view: 'day' })
-          }}
+          onOpenDay={(d) => go('day', d)}
         />
       )}
-      {(prefs.view === 'week' || prefs.view === 'day') && (
+      {(view === 'week' || view === 'day') && (
         <TimeGridView
           days={range.days}
           occurrences={occurrences}
@@ -287,7 +341,7 @@ export function CalendarPage() {
           onMove={handleMove}
         />
       )}
-      {prefs.view === 'list' && (
+      {view === 'list' && (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ListView
             days={range.days}

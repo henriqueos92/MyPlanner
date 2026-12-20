@@ -26,7 +26,7 @@ Tela **Projetos e metas** (`/projetos`), com três abas: Projetos, Metas e Hábi
 - Arquivar pausa o hábito sem perder o histórico.
 
 ## Cor principal
-Configurações → Aparência → **Cor principal**: Sálvia (padrão), Azul névoa, Lavanda, Terracota, Areia e Rosé.
+Configurações → Aparência → **Cor principal**: Terracota (padrão), Sálvia, Azul névoa, Lavanda, Areia e Rosé.
 Cada cor tem uma versão clara e uma escura, conferidas para WCAG AA (texto sobre a cor e a cor como texto sobre
 as superfícies). O axe roda em todas elas no E2E. A escolha é salva no dispositivo, aplicada antes da primeira
 pintura (`theme-init.js`) e sincronizada em `planner_settings.accent`.
@@ -54,3 +54,15 @@ Regras: horas contam só eventos com horário (dia inteiro não conta). Eventos 
 são ignorados, e eventos recortados nas bordas do período contam só a parte de dentro.
 
 Limitação: os relatórios são do workspace ativo. As horas do Outlook somam todas as contas conectadas.
+
+## Layout de planner (iPad)
+
+- Identidade **papel creme e terracota** (padrão). O verde antigo continua em Configurações → Cor principal ("Sálvia").
+  A migration `20261220090000_planner_identity` troca o padrão `sage` (que ninguém escolheu) por `terracotta`.
+- **Ícones das seções no topo** (iPad/desktop) e **abas à direita** — anos (anterior/atual/próximo) e JAN–DEZ em
+  pastéis — fixas em retrato e paisagem. As abas abrem `/agenda?visao=month&data=AAAA-MM-01` (ou `visao=year`).
+  No iPhone ficam a barra inferior e a navegação da própria agenda.
+- Agenda: **Dia, Semana, Mês, Ano e Lista**; data e visão ficam no endereço (voltar/avançar funcionam).
+- **Página do dia**: na visão Dia, abre (ou cria) a página daquela data no caderno **Diário** do workspace —
+  escrita à mão com Apple Pencil, texto e imagens. Um Diário por workspace e uma página por dia (índices únicos);
+  ids estáveis evitam duplicar quando dois aparelhos criam a mesma página offline.

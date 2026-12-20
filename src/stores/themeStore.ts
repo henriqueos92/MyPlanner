@@ -5,31 +5,36 @@ const STORAGE_KEY = 'my-planner-theme'
 const ACCENT_KEY = 'my-planner-accent'
 
 export const ACCENTS = [
-  { value: 'sage', label: 'Sálvia', light: '#536b5b', dark: '#a3b5a5' },
+  { value: 'terracotta', label: 'Terracota', light: '#9a4d2c', dark: '#e2a882' },
+  { value: 'olive', label: 'Sálvia', light: '#536b5b', dark: '#a3b5a5' },
   { value: 'mist', label: 'Azul névoa', light: '#4d6878', dark: '#a9c0cf' },
   { value: 'lavender', label: 'Lavanda', light: '#675d84', dark: '#c1b8d6' },
-  { value: 'terracotta', label: 'Terracota', light: '#94593f', dark: '#e0b597' },
   { value: 'sand', label: 'Areia', light: '#735f3c', dark: '#d4c3a0' },
   { value: 'rose', label: 'Rosé', light: '#87545a', dark: '#d9b3b3' },
 ] as const
 export type Accent = (typeof ACCENTS)[number]['value']
 
+export const DEFAULT_ACCENT: Accent = 'terracotta'
+
 export function isAccent(v: unknown): v is Accent {
   return ACCENTS.some((a) => a.value === v)
 }
 
+/** 'sage' era o padrão antigo (ninguém escolheu): passa a ser a terracota. */
+export function normalizeAccent(v: unknown): Accent {
+  return isAccent(v) ? v : DEFAULT_ACCENT
+}
+
 function readAccent(): Accent {
   try {
-    const v = localStorage.getItem(ACCENT_KEY)
-    if (isAccent(v)) return v
+    return normalizeAccent(localStorage.getItem(ACCENT_KEY))
   } catch {
-    /* modo privado */
+    return DEFAULT_ACCENT
   }
-  return 'sage'
 }
 
 export function applyAccent(accent: Accent): void {
-  if (accent === 'sage') document.documentElement.removeAttribute('data-accent')
+  if (accent === DEFAULT_ACCENT) document.documentElement.removeAttribute('data-accent')
   else document.documentElement.setAttribute('data-accent', accent)
 }
 
@@ -56,7 +61,7 @@ export function applyTheme(preference: ThemePreference): void {
   const resolved = resolveTheme(preference)
   const root = document.documentElement
   root.classList.toggle('dark', resolved === 'dark')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#222923' : '#F7F6F2')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#221C18' : '#F8F3EC')
 }
 
 interface ThemeState {

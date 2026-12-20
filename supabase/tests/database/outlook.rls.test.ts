@@ -106,6 +106,23 @@ describe('tokens e schema privado', () => {
     expect(await db.error(`select ms_write_receipt_put(gen_random_uuid(), $1, '{}')`, [alice.id])).toMatch(/permission denied/)
   })
 
+  it('link .ics: só o backend lê o link cifrado; o app não acessa nem altera', async () => {
+    const a = await connect(alice)
+    await db.asService()
+    await db.query(`update connected_accounts set provider = 'ics' where id = $1`, [a.account])
+    await db.query(`select ics_feed_put($1, 'cifrado')`, [a.account])
+    const [f] = await db.query<{ url_enc: string }>(`select * from ics_feed_get($1)`, [a.account])
+    expect(f.url_enc).toBe('cifrado')
+    expect(await db.error(`update connected_accounts set provider = 'google' where id = $1`, [a.account])).toMatch(/check/)
+    await db.as(alice)
+    expect(await db.error(`select * from private.ics_feeds`)).toMatch(/permission denied/)
+    expect(await db.error(`select * from ics_feed_get($1)`, [a.account])).toMatch(/permission denied/)
+    expect(await db.error(`select ics_feed_put($1, 'x')`, [a.account])).toMatch(/permission denied/)
+    await db.asService()
+    await db.query(`delete from connected_accounts where id = $1`, [a.account])
+    expect(await db.query(`select * from ics_feed_get($1)`, [a.account])).toEqual([])
+  })
+
   it('backend lê e atualiza tokens', async () => {
     const a = await connect(alice)
     await db.asService()

@@ -17,7 +17,7 @@ Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e s
 | 1. Análise e planejamento | ✅ |
 | 2. Fundação (design system, auth, workspaces, RLS, base offline, PWA) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 3. Dashboard, agenda, tarefas, lembretes (offline-first) | ✅ implementada — veja [pendências](docs/limitations.md) |
-| 4. Outlook (Microsoft Graph, várias contas) | ✅ implementada — requer [registro no Entra](docs/microsoft-entra.md) |
+| 4. Outlook (várias contas, somente leitura) | ✅ por [link do calendário (.ics)](docs/calendario-por-link.md) — sem registro; login oficial opcional via [Entra](docs/microsoft-entra.md) |
 | 5. Cadernos e escrita manual (Apple Pencil) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 6. Offline completo (várias abas, reconexão, conflitos, dois dispositivos) | ✅ implementada — veja [pendências](docs/limitations.md) |
 | 7. Validação final (segurança, acessibilidade, desempenho, responsividade, CI) | ✅ — veja o [relatório de entrega](docs/ENTREGA.md) |
@@ -81,6 +81,8 @@ publicar as Edge Functions e configurar URLs de autenticação.
 - [Segurança](docs/security.md)
 - [Sincronização offline](docs/sync.md)
 - [Configuração do Supabase e deploy](docs/supabase-setup.md)
-- [Configuração do Microsoft Entra ID (Outlook)](docs/microsoft-entra.md)
+- [Agendas por link (.ics), somente leitura](docs/calendario-por-link.md)
+- [Configuração do Microsoft Entra ID (Outlook, opcional)](docs/microsoft-entra.md)
+- [Layout de planner, abas e página do dia](docs/planning.md#layout-de-planner-ipad)
 - [Limitações conhecidas e pendências](docs/limitations.md)
 - [Relatório de entrega](docs/ENTREGA.md)
