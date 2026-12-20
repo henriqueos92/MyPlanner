@@ -18,6 +18,37 @@
   `transfer_workspace_ownership`. Ninguém altera o próprio papel nem concede papel acima do seu.
 - Workspace pessoal: um por usuário, criado no cadastro, não pode ser excluído, transferido nem receber membros.
 
+## Conteúdo (migration `20261215090000_organization.sql`)
+- `planner_categories`, `planner_events`, `planner_tasks`: leitura para membros; escrita para editor+. Viewer só lê.
+- `reminders`: pessoais — só quem criou lê e altera.
+- O cliente não apaga fisicamente (sem privilégio DELETE); exclusão = `deleted_at`.
+- UPDATE limitado por coluna; `workspace_id` imutável (trigger); categoria, evento, tarefa, série e responsável
+  precisam pertencer ao mesmo workspace (trigger `validate_workspace_refs`).
+- `apply_operation` é `SECURITY INVOKER`, aceita só colunas de uma lista branca e não permite reutilizar um id de
+  outro workspace. `sync_receipts` é visível apenas ao próprio usuário.
+
+## Integração Microsoft (migration `20261216090000_outlook.sql`)
+- Escopos mínimos: `Calendars.Read` (ou `Calendars.ReadWrite` por opção do usuário), `User.Read`, `offline_access`.
+  Nenhum acesso a e-mail, contatos ou arquivos (há teste garantindo isso).
+- `client_secret`, access e refresh tokens **nunca** chegam ao navegador. Tokens ficam em `private.microsoft_tokens`
+  cifrados com AES-256-GCM (chave `TOKEN_ENCRYPTION_KEY`; o id da conta é dado associado, impedindo troca de
+  tokens entre contas).
+- O schema `private` não é exposto pela API; o backend acessa via RPCs `ms_*` executáveis **somente** pelo
+  `service_role` (testado: usuários e anon recebem "permission denied").
+- OAuth com `state` aleatório de uso único (10 min) + PKCE S256; o caminho de retorno é validado (sem open redirect).
+- RLS: cada usuário lê só as próprias contas, calendários e eventos externos; pode alterar apenas nome,
+  classificação e cores. Eventos externos só são gravados pelo backend; o dono é herdado da conta (trigger).
+- `GraphClient` recusa enviar o token para URLs fora de `graph.microsoft.com/v1.0`.
+- Webhook: valida `clientState`; a manutenção agendada exige `CRON_SECRET`.
+- Desconectar remove tokens, assinaturas, calendários e eventos importados **daquela** conta (cascata).
+
+## Cadernos e Storage (migration `20261217090000_notebooks.sql`)
+- Mesmas regras do conteúdo: membros leem, editor+ escreve, sem DELETE físico, `workspace_id` imutável.
+- Página não muda de caderno; traço/imagem não mudam de página; referências validadas no mesmo workspace.
+- Bucket `notebook-media` **privado**, limitado a imagens (JPEG, PNG, WebP, GIF) de até 10 MB. Caminho
+  `<workspace_id>/<page_id>/<arquivo>`; policies do Storage exigem ser membro (leitura) ou editor (envio/remoção)
+  do workspace do caminho. Caminhos inválidos são recusados.
+
 ## Convites
 - Token aleatório de 256 bits retornado **uma única vez**; o banco guarda só o hash SHA-256.
 - Expira em 7 dias, uso único, revogável, e só é aceito pelo **mesmo e-mail** autenticado.

@@ -1,6 +1,7 @@
 import {
   Bell,
   CalendarDays,
+  ChartColumn,
   CheckSquare,
   FolderKanban,
   LayoutDashboard,
@@ -25,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/cadernos', label: 'Cadernos', icon: NotebookPen, mobilePrimary: true },
   { to: '/projetos', label: 'Projetos', icon: FolderKanban },
   { to: '/lembretes', label: 'Lembretes', icon: Bell },
+  { to: '/relatorios', label: 'Relatórios', icon: ChartColumn },
   { to: '/workspaces', label: 'Workspaces', icon: Users },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ]

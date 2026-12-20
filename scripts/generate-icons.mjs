@@ -19,7 +19,7 @@ const jobs = [
 
 for (const [svg, size, name] of jobs) {
   let img = sharp(svg, { density: 512 }).resize(size, size)
-  if (svg === full) img = img.flatten({ background: '#536B5B' })
+  if (svg === full) img = img.flatten({ background: '#9A4D2C' })
   await img.png().toFile(out(name))
   console.log('✓', name)
 }

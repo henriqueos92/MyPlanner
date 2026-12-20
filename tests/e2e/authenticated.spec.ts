@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures/test.ts'
 
 /**
  * Fluxos completos contra um Supabase real (local). Requer:
@@ -48,6 +48,7 @@ test('logout e login', async ({ page }) => {
 
 test('cria workspace, convida membro e o convidado aceita', async ({ browser }) => {
   const owner = await browser.newPage()
+  await owner.addInitScript(() => sessionStorage.setItem('my-planner-cover-opened', '1'))
   const guestEmail = `carla-${unique()}@test.local`
   await signUp(owner, 'Dono', `dono-${unique()}@test.local`)
 
@@ -64,6 +65,7 @@ test('cria workspace, convida membro e o convidado aceita', async ({ browser }) 
   expect(link).toContain('/convite/')
 
   const guestContext = await browser.newContext()
+  await guestContext.addInitScript(() => sessionStorage.setItem('my-planner-cover-opened', '1'))
   const guest = await guestContext.newPage()
   await signUp(guest, 'Carla', guestEmail)
   await guest.goto(new URL(link).pathname)

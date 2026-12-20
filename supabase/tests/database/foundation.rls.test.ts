@@ -403,3 +403,14 @@ describe('exclusão de conta', () => {
     expect(members).toEqual([{ user_id: alice.id }])
   })
 })
+
+describe('limites anti-abuso', () => {
+  it('no máximo 30 convites por hora por pessoa', async () => {
+    const ws = await createWorkspace(alice)
+    await db.as(alice)
+    for (let i = 0; i < 30; i++) {
+      await db.query(`select create_workspace_invitation($1, $2, 'viewer')`, [ws, `pessoa${i}-${crypto.randomUUID()}@test.local`])
+    }
+    expect(await db.error(`select create_workspace_invitation($1, $2, 'viewer')`, [ws, 'mais-um@test.local'])).toMatch(/Muitos convites/)
+  })
+})

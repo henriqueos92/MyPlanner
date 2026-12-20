@@ -1,11 +1,13 @@
 # My Planner
 
+[![CI](https://github.com/henriqueos92/MyPlanner/actions/workflows/ci.yml/badge.svg)](https://github.com/henriqueos92/MyPlanner/actions/workflows/ci.yml)
+
 Central de organização pessoal e profissional — **PWA** priorizada para iPad, também para iPhone e desktop.
 Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e sem expiração**.
 
 <p>
-  <img src="docs/screenshots/ipad-light.png" width="48%" alt="Cadastro no iPad, tema claro" />
-  <img src="docs/screenshots/ipad-dark.png" width="48%" alt="Cadastro no iPad, tema escuro" />
+  <img src="docs/screenshots/etapa3-ipad-landscape-light-dashboard.png" width="48%" alt="Dashboard no iPad" />
+  <img src="docs/screenshots/etapa3-ipad-landscape-dark-mes.png" width="48%" alt="Agenda mensal no iPad, tema escuro" />
 </p>
 
 ## Status
@@ -14,10 +16,12 @@ Instala direto pelo Safari ("Adicionar à Tela de Início"), **sem App Store e s
 |---|---|
 | 1. Análise e planejamento | ✅ |
 | 2. Fundação (design system, auth, workspaces, RLS, base offline, PWA) | ✅ implementada — veja [pendências](docs/limitations.md) |
-| 3. Dashboard, agenda, tarefas, lembretes | ⏳ |
-| 4. Outlook (Microsoft Graph) | ⏳ |
-| 5. Cadernos e canvas | ⏳ |
-| 6. Offline completo (reconciliação e conflitos) | ⏳ |
+| 3. Dashboard, agenda, tarefas, lembretes (offline-first) | ✅ implementada — veja [pendências](docs/limitations.md) |
+| 4. Outlook (várias contas, somente leitura) | ✅ por [link do calendário (.ics)](docs/calendario-por-link.md) — sem registro; login oficial opcional via [Entra](docs/microsoft-entra.md) |
+| 5. Cadernos e escrita manual (Apple Pencil) | ✅ implementada — veja [pendências](docs/limitations.md) |
+| 6. Offline completo (várias abas, reconexão, conflitos, dois dispositivos) | ✅ implementada — veja [pendências](docs/limitations.md) |
+| 7. Validação final (segurança, acessibilidade, desempenho, responsividade, CI) | ✅ — veja o [relatório de entrega](docs/ENTREGA.md) |
+| Fase 7 do roadmap: projetos, metas, hábitos, relatórios e cor principal | ✅ implementada — veja [docs/planning.md](docs/planning.md) |
 
 ## Stack
 
@@ -59,8 +63,11 @@ publicar as Edge Functions e configurar URLs de autenticação.
   stub mínimo do Auth do Supabase. Cobre isolamento entre usuários, papéis, convites, proteção do owner,
   falsificação de `created_by` e cascata de exclusão de conta.
 - **Unitários** (`tests/unit`): outbox e motor de sync (IndexedDB simulado), permissões, schemas, contraste WCAG.
-- **E2E** (`tests/e2e`): fluxos públicos rodam sempre (motor WebKit = Safari). Os fluxos autenticados exigem
-  Supabase local: `npx supabase start` e `E2E_SUPABASE=1 npm run test:e2e`.
+- **E2E** (`tests/e2e`): fluxos públicos e os fluxos da agenda/tarefas/lembretes/offline rodam sempre, em iPad,
+  iPhone (WebKit = Safari) e desktop. Os fluxos de app usam um **backend Supabase simulado só para testes**
+  (`tests/e2e/fixtures/mockBackend.ts`). Os fluxos contra o Supabase real exigem `npx supabase start` e
+  `E2E_SUPABASE=1 npm run test:e2e`.
+- **Capturas** para revisão visual: `SCREENSHOTS=1 npx playwright test screenshots --project=ipad-landscape --project=iphone`.
 
 ## Instalando no iPad
 
@@ -74,4 +81,8 @@ publicar as Edge Functions e configurar URLs de autenticação.
 - [Segurança](docs/security.md)
 - [Sincronização offline](docs/sync.md)
 - [Configuração do Supabase e deploy](docs/supabase-setup.md)
+- [Agendas por link (.ics), somente leitura](docs/calendario-por-link.md)
+- [Configuração do Microsoft Entra ID (Outlook, opcional)](docs/microsoft-entra.md)
+- [Layout de planner, abas e página do dia](docs/planning.md#layout-de-planner-ipad)
 - [Limitações conhecidas e pendências](docs/limitations.md)
+- [Relatório de entrega](docs/ENTREGA.md)

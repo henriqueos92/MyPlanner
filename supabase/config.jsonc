@@ -494,5 +494,13 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // Funções chamadas por terceiros (redirect OAuth, webhook da Graph, agendador):
+  // a autenticação é feita no próprio código (state OAuth, clientState, CRON_SECRET).
+  "functions": {
+    "microsoft-callback": { "verify_jwt": false },
+    "outlook-webhook": { "verify_jwt": false },
+    "outlook-maintenance": { "verify_jwt": false }
   }
 }

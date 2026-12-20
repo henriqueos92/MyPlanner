@@ -44,6 +44,28 @@ const SUPABASE_STUB = /* sql */ `
   grant execute on function auth.jwt() to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
 
+  -- Storage (mínimo para as policies de arquivos).
+  create schema storage;
+  grant usage on schema storage to anon, authenticated, service_role;
+  create table storage.buckets (
+    id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text references storage.buckets (id),
+    name text not null,
+    owner uuid default auth.uid(),
+    created_at timestamptz default now()
+  );
+  alter table storage.objects enable row level security;
+  grant all on storage.objects to authenticated, service_role;
+  grant select on storage.buckets to authenticated, service_role;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$
+    select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
+  $$;
+  grant execute on function storage.foldername(text) to anon, authenticated, service_role;
+
   -- Mesmos privilégios padrão do Supabase: a segurança depende de RLS + revokes.
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
@@ -86,6 +108,11 @@ export class TestDb {
 
   async asSystem(): Promise<void> {
     await this.pg.exec(`reset role; select set_config('request.jwt.claims', '', false);`)
+  }
+
+  /** Backend (Edge Functions com a service role key). */
+  async asService(): Promise<void> {
+    await this.pg.exec(`reset role; select set_config('request.jwt.claims', '{"role":"service_role"}', false); set role service_role;`)
   }
 
   async asAnon(): Promise<void> {

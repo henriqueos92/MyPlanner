@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test.ts'
 
 test.describe('acesso público', () => {
   test('rota protegida redireciona para entrar preservando o destino', async ({ page }) => {
@@ -64,11 +64,12 @@ test.describe('layout responsivo', () => {
     await page.goto('/entrar')
     await expect(page.locator('html')).toHaveClass(/dark/)
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
-    expect(bg).toBe('rgb(34, 41, 35)')
+    expect(bg).toBe('rgb(34, 28, 24)') // #221c18 (papel escuro da terracota)
   })
 })
 
 test.describe('PWA', () => {
+  test.use({ serviceWorkers: 'allow' })
   test('manifest instalável com ícones e modo standalone', async ({ request }) => {
     const res = await request.get('/manifest.webmanifest')
     expect(res.ok()).toBeTruthy()

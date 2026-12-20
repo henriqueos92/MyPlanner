@@ -4,80 +4,224 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   My Planner — Calm & Neutral | Sage Edition
+   My Planner — Papel creme & Terracota
    Tokens centralizados. Componentes usam apenas as variáveis abaixo.
+   Contrastes conferidos (WCAG AA): primária × branco 6,0:1; primária como
+   texto sobre o fundo 5,5:1 e sobre a superfície bege 4,9:1.
    ========================================================================== */
 :root {
-  --background: #f7f6f2;
-  --surface: #ffffff;
-  --surface-secondary: #eae7df;
+  --background: #f8f3ec;
+  --surface: #fffcf7;
+  --surface-secondary: #f0e7da;
 
-  --primary: #536b5b;
-  --primary-soft: #a3b5a5;
+  --primary: #9a4d2c;
+  --primary-soft: #e8c4a8;
   --primary-foreground: #ffffff;
-  --accent: #d6c5aa;
+  --accent: #e8cdb4;
 
-  --text-primary: #343a35;
-  /* #85877F tem contraste 3,6:1 sobre o fundo; usamos um tom levemente mais
-     escuro para texto pequeno (WCAG AA ≥ 4,5:1), mantendo o original para
-     elementos não textuais. */
-  --text-secondary: #6b6d66;
-  --text-tertiary: #85877f;
+  --text-primary: #3d302a;
+  --text-secondary: #6b5a50;
+  --text-tertiary: #9a8a7e;
 
-  --border: #e5e2da;
-  --ring: #536b5b;
+  --border: #e8ddcf;
+  --ring: #9a4d2c;
 
-  --success: #64866b;
+  --success: #6f8a5f;
   --warning: #c69b58;
   --danger: #bd716b;
   --danger-strong: #a4554f;
   --info: #7d9eaf;
 
-  --dusty-rose: #d9c5c0;
-  --misty-blue: #bbc9d2;
-  --oat-beige: #d7cbaf;
-  --olive-mist: #b9c5a6;
-  --lavender: #c8c1d8;
-  --soft-terracotta: #e4c6a5;
+  --dusty-rose: #e6c6c0;
+  --misty-blue: #bfcfdc;
+  --oat-beige: #e2d3b8;
+  --olive-mist: #c9d2b0;
+  --lavender: #cdc5e3;
+  --soft-terracotta: #ebc6a6;
+
+  /* Abas do planner (anos e meses) — pastéis com texto escuro (≥ 7:1). */
+  --tab-ink: #3d302a;
+  --tab-year: #d8d0ee;
+  --tab-1: #c9c3e6;
+  --tab-2: #e2c4e3;
+  --tab-3: #f1c6c9;
+  --tab-4: #f5d3bb;
+  --tab-5: #f3e3aa;
+  --tab-6: #d9e8b3;
+  --tab-7: #c2e3c8;
+  --tab-8: #b8e2dc;
+  --tab-9: #bcd8ee;
+  --tab-10: #c6cef0;
+  --tab-11: #d5c6ec;
+  --tab-12: #e9c3d7;
 
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 18px;
   --radius-xl: 24px;
 
-  --shadow-soft: 0 1px 2px rgb(52 58 53 / 0.04), 0 4px 16px rgb(52 58 53 / 0.05);
-  --shadow-pop: 0 8px 32px rgb(52 58 53 / 0.12);
+  --shadow-soft: 0 1px 2px rgb(61 48 42 / 0.05), 0 4px 16px rgb(61 48 42 / 0.06);
+  --shadow-pop: 0 8px 32px rgb(61 48 42 / 0.14);
 
   color-scheme: light;
 }
 
 .dark {
-  --background: #222923;
-  --surface: #2b342d;
-  --surface-secondary: #303a33;
+  --background: #221c18;
+  --surface: #2b241f;
+  --surface-secondary: #352c26;
 
-  --primary: #a3b5a5;
-  --primary-soft: #536b5b;
-  --primary-foreground: #1c221d;
-  --accent: #b9a98f;
+  --primary: #e2a882;
+  --primary-soft: #7a4a33;
+  --primary-foreground: #2a1c14;
+  --accent: #b9967a;
 
-  --text-primary: #e8e9e2;
-  --text-secondary: #adb5ab;
-  --text-tertiary: #8d968b;
+  --text-primary: #f1e8df;
+  --text-secondary: #c2b2a5;
+  --text-tertiary: #9c8c80;
 
-  --border: #414b42;
-  --ring: #a3b5a5;
+  --border: #463a32;
+  --ring: #e2a882;
 
-  --success: #91b497;
+  --success: #a3bd8f;
   --warning: #d4b477;
   --danger: #d28b83;
   --danger-strong: #d28b83;
   --info: #9bb8c7;
 
+  --tab-ink: #2a201b;
+
   --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.2), 0 4px 16px rgb(0 0 0 / 0.18);
   --shadow-pop: 0 8px 32px rgb(0 0 0 / 0.35);
 
   color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   Temas (Configurações → Tema). Cada um acompanha uma capa em /public/covers.
+   O padrão (sem atributo) é a Terracota acima. Contrastes conferidos (WCAG AA):
+   texto sobre a primária, primária como texto sobre fundo e superfície
+   secundária, texto secundário sobre a superfície secundária — claro e escuro.
+   -------------------------------------------------------------------------- */
+[data-theme='aurora'] {
+  --background: #f3f2f8;
+  --surface: #fdfcff;
+  --surface-secondary: #e5e2ef;
+  --primary: #1f3d6b;
+  --primary-soft: #b9c6e0;
+  --primary-foreground: #ffffff;
+  --accent: #d8b45a;
+  --text-primary: #1f2433;
+  --text-secondary: #5b5870;
+  --text-tertiary: #8d8aa0;
+  --border: #dcd8e8;
+  --ring: #1f3d6b;
+  --tab-year: #c9d3ee;
+}
+.dark[data-theme='aurora'] {
+  --background: #141b2e;
+  --surface: #18223a;
+  --surface-secondary: #1f2a45;
+  --primary: #8fb4e8;
+  --primary-soft: #2c4a78;
+  --primary-foreground: #13203a;
+  --accent: #c9a24e;
+  --text-primary: #e9ecf5;
+  --text-secondary: #b3b9cc;
+  --text-tertiary: #8a90a6;
+  --border: #2f3a57;
+  --ring: #8fb4e8;
+  --tab-year: #c9d3ee;
+}
+[data-theme='bordo'] {
+  --background: #f8f1f0;
+  --surface: #fffbfa;
+  --surface-secondary: #eee0de;
+  --primary: #7d1f37;
+  --primary-soft: #e2b8c0;
+  --primary-foreground: #ffffff;
+  --accent: #d1a54a;
+  --text-primary: #33201f;
+  --text-secondary: #6a5352;
+  --text-tertiary: #9b8584;
+  --border: #e6d6d4;
+  --ring: #7d1f37;
+  --tab-year: #e8c9cf;
+}
+.dark[data-theme='bordo'] {
+  --background: #1f1417;
+  --surface: #2a1a1e;
+  --surface-secondary: #352226;
+  --primary: #e59aae;
+  --primary-soft: #6e2236;
+  --primary-foreground: #2a0f17;
+  --accent: #c99a45;
+  --text-primary: #f3e6e8;
+  --text-secondary: #c6aeb2;
+  --text-tertiary: #9d8589;
+  --border: #46303a;
+  --ring: #e59aae;
+  --tab-year: #e8c9cf;
+}
+[data-theme='rose'] {
+  --background: #fbf3f4;
+  --surface: #fffafa;
+  --surface-secondary: #f2e2e6;
+  --primary: #8a4560;
+  --primary-soft: #ecc3cf;
+  --primary-foreground: #ffffff;
+  --accent: #d8b07a;
+  --text-primary: #3a2a30;
+  --text-secondary: #6e5560;
+  --text-tertiary: #a08c94;
+  --border: #ecdade;
+  --ring: #8a4560;
+  --tab-year: #f0d3dc;
+}
+.dark[data-theme='rose'] {
+  --background: #221a1e;
+  --surface: #2b1f25;
+  --surface-secondary: #36282f;
+  --primary: #e8a9c0;
+  --primary-soft: #7a3e55;
+  --primary-foreground: #2a141e;
+  --accent: #cfa56e;
+  --text-primary: #f5e9ee;
+  --text-secondary: #c7b2bb;
+  --text-tertiary: #9f8a93;
+  --border: #47353e;
+  --ring: #e8a9c0;
+  --tab-year: #f0d3dc;
+}
+[data-theme='noite'] {
+  --background: #f1f3f9;
+  --surface: #fcfdff;
+  --surface-secondary: #e1e5f2;
+  --primary: #33418f;
+  --primary-soft: #bcc3e8;
+  --primary-foreground: #ffffff;
+  --accent: #d6b25a;
+  --text-primary: #1d2236;
+  --text-secondary: #565b75;
+  --text-tertiary: #8a8fa8;
+  --border: #d8dcec;
+  --ring: #33418f;
+  --tab-year: #cfd4f2;
+}
+.dark[data-theme='noite'] {
+  --background: #14162a;
+  --surface: #1a1d33;
+  --surface-secondary: #23273f;
+  --primary: #a9b4f0;
+  --primary-soft: #3a438f;
+  --primary-foreground: #111633;
+  --accent: #c9a650;
+  --text-primary: #eceefa;
+  --text-secondary: #b5b9d0;
+  --text-tertiary: #8b8fa8;
+  --border: #33385a;
+  --ring: #a9b4f0;
+  --tab-year: #cfd4f2;
 }
 
 @theme inline {

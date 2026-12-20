@@ -11,9 +11,9 @@ const highlights = [
 export function AuthLayout() {
   return (
     <div className="flex min-h-dvh pl-safe pr-safe">
-      <aside className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-[#536B5B] p-10 dark:bg-[#303A33] text-[#F7F6F2] lg:flex">
+      <aside className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-[#9A4D2C] p-10 dark:bg-[#352C26] text-[#FBF5EE] lg:flex">
         <div className="flex items-center gap-3">
-          <LogoMark className="size-10 [&_rect:first-child]:fill-[#46594C]" />
+          <LogoMark className="size-10 [&_rect:first-child]:fill-[#7E3D22]" />
           <span className="text-lg font-semibold tracking-tight">My Planner</span>
         </div>
         <div className="flex flex-col gap-8">
@@ -23,7 +23,7 @@ export function AuthLayout() {
           </h1>
           <ul className="flex flex-col gap-4">
             {highlights.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-[15px] text-[#EAE7DF]">
+              <li key={text} className="flex items-start gap-3 text-[15px] text-[#F3E4D6]">
                 <span className="grid size-8 shrink-0 place-items-center rounded-md bg-white/10">
                   <Icon className="size-4" aria-hidden />
                 </span>
@@ -32,8 +32,8 @@ export function AuthLayout() {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-[#EAE7DF]/80">Funciona offline e pode ser instalado na tela inicial.</p>
-        <div className="pointer-events-none absolute -bottom-24 -right-24 size-72 rounded-full bg-[#A3B5A5]/20" />
+        <p className="text-xs text-[#F3E4D6]">Funciona offline e pode ser instalado na tela inicial.</p>
+        <div className="pointer-events-none absolute -bottom-24 -right-24 size-72 rounded-full bg-[#E8C4A8]/20" />
       </aside>
       <main className="flex flex-1 items-center justify-center px-5 pb-10 pt-[max(2.5rem,env(safe-area-inset-top))]">
         <div className="w-full max-w-sm animate-fade-in">

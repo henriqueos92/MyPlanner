@@ -1,10 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Monitor, Moon, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { useSyncLabel } from '@/components/navigation/useSyncLabel'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -14,15 +13,18 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/states'
 import type { ThemePreference } from '@/infrastructure/supabase/database.types'
-import { requestSync } from '@/infrastructure/sync/runtime'
-import { useSyncStatus } from '@/infrastructure/sync/SyncStatus'
 import { signOut } from '@/modules/auth/session'
 import { profileSchema, type ProfileValues } from '@/schemas/workspace'
 import { authService } from '@/services/auth/authService'
 import { assertTimezone, profileService } from '@/services/profile/profileService'
 import { useAuthStore } from '@/stores/authStore'
-import { useThemeStore } from '@/stores/themeStore'
+import { Switch } from '@/components/ui/switch'
+import { ACCENTS, type Accent, coverUrl, useThemeStore } from '@/stores/themeStore'
 import { cn, errorMessage } from '@/lib/utils'
+import { SyncIssues } from './SyncIssues'
+import { SyncPanel } from './SyncPanel'
+import { downloadExport } from '@/services/settings/exportService'
+import { requestSync } from '@/infrastructure/sync/runtime'
 
 const THEMES: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Claro', icon: Sun },
@@ -39,11 +41,8 @@ export function SettingsPage() {
   const navigate = useNavigate()
   const userId = useAuthStore((s) => s.user!.id)
   const email = useAuthStore((s) => s.user!.email)
-  const { preference, setPreference } = useThemeStore()
-  const sync = useSyncLabel()
-  const lastSyncedAt = useSyncStatus((s) => s.lastSyncedAt)
+  const { preference, setPreference, accent, setAccent, showCover, setShowCover } = useThemeStore()
   const [loaded, setLoaded] = useState(false)
-  const [persisted, setPersisted] = useState<boolean | null>(null)
   const [confirm, setConfirm] = useState<'wipe' | 'delete' | null>(null)
 
   const form = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: { full_name: '', timezone: 'America/Sao_Paulo' } })
@@ -55,7 +54,6 @@ export function SettingsPage() {
       .then((p) => form.reset({ full_name: p.full_name, timezone: p.timezone }))
       .catch((e) => toast.error(errorMessage(e)))
       .finally(() => setLoaded(true))
-    navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null))
   }, [userId, form])
 
   async function saveProfile(values: ProfileValues) {
@@ -69,6 +67,11 @@ export function SettingsPage() {
     }
   }
 
+  function changeAccent(value: Accent) {
+    setAccent(value)
+    profileService.setAccent(userId, value).catch(() => toast.message('Tema salvo neste dispositivo. Será sincronizado quando houver conexão.'))
+  }
+
   function changeTheme(theme: ThemePreference) {
     setPreference(theme)
     profileService.setTheme(userId, theme).catch(() => toast.message('Tema salvo neste dispositivo. Será sincronizado quando houver conexão.'))
@@ -77,6 +80,7 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Configurações" />
+      <SyncIssues />
 
       <Card>
         <CardHeader>
@@ -109,9 +113,21 @@ export function SettingsPage() {
       </Card>
 
       <Card>
+        <CardHeader className="flex-row items-center justify-between gap-4">
+          <div>
+            <CardTitle>Contas conectadas</CardTitle>
+            <CardDescription>Outlook pessoal e corporativo: calendários, cores e permissões.</CardDescription>
+          </div>
+          <Button asChild variant="outline">
+            <Link to="/configuracoes/contas">Gerenciar</Link>
+          </Button>
+        </CardHeader>
+      </Card>
+
+      <Card>
         <CardHeader>
           <CardTitle>Aparência</CardTitle>
-          <CardDescription>Calm &amp; Neutral · Sage Edition</CardDescription>
+          <CardDescription>Claro ou escuro, e o tema da sua agenda</CardDescription>
         </CardHeader>
         <CardContent>
           <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-2 md:max-w-md">
@@ -132,32 +148,75 @@ export function SettingsPage() {
               </button>
             ))}
           </div>
+          <h3 className="mb-1 mt-6 text-sm font-medium" id="accent-label">
+            Tema
+          </h3>
+          <p className="mb-3 text-xs text-fg-muted">Muda a capa da agenda e as cores do planner.</p>
+          <div role="radiogroup" aria-labelledby="accent-label" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {ACCENTS.map((a) => {
+              const selected = accent === a.value
+              return (
+                <button
+                  key={a.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => changeAccent(a.value)}
+                  className={cn(
+                    'group flex flex-col gap-2 rounded-lg border-2 border-transparent p-1.5 text-left transition-colors hover:bg-surface-secondary',
+                    selected && 'border-primary bg-primary-soft/20',
+                  )}
+                >
+                  <span className="relative block aspect-[3/4] overflow-hidden rounded-md shadow-soft">
+                    <img src={coverUrl(a.value, true)} alt="" loading="lazy" className="size-full object-cover" />
+                    {selected && (
+                      <span className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft">
+                        <Check className="size-4" aria-hidden />
+                      </span>
+                    )}
+                  </span>
+                  <span className="px-1">
+                    <span className="block text-sm font-medium">{a.label}</span>
+                    <span className="block text-xs text-fg-muted">{a.description}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <label className="mt-5 flex items-start justify-between gap-4 rounded-md bg-surface-secondary p-3 text-sm md:max-w-xl">
+            <span>
+              <span className="block font-medium">Mostrar a capa ao abrir</span>
+              <span className="block text-xs text-fg-muted">Ao abrir o app, a capa do tema aparece; toque nela para abrir o planner.</span>
+            </span>
+            <Switch checked={showCover} onCheckedChange={setShowCover} aria-label="Mostrar a capa ao abrir" />
+          </label>
         </CardContent>
       </Card>
 
+      <SyncPanel onWipe={() => setConfirm('wipe')} />
+
       <Card>
-        <CardHeader>
-          <CardTitle>Sincronização e dispositivo</CardTitle>
-          <CardDescription>
-            {sync.label}
-            {lastSyncedAt && ` · última em ${new Date(lastSyncedAt).toLocaleTimeString('pt-BR')}`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <p className="text-sm text-fg-muted">
-            Armazenamento persistente:{' '}
-            {persisted === null ? 'não suportado neste navegador' : persisted ? 'ativo' : 'não concedido pelo navegador'}.
-            No iPad, instale o app na Tela de Início para maior durabilidade dos dados offline.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => void requestSync()}>
-              Sincronizar agora
-            </Button>
-            <Button variant="outline" onClick={() => setConfirm('wipe')}>
-              Sair e apagar dados deste dispositivo
-            </Button>
+        <CardHeader className="flex-row items-center justify-between gap-4">
+          <div>
+            <CardTitle>Exportar meus dados</CardTitle>
+            <CardDescription>
+              Baixe um arquivo JSON com seus workspaces, agenda, tarefas, lembretes, cadernos e escrita à mão. Tokens de
+              acesso nunca são incluídos.
+            </CardDescription>
           </div>
-        </CardContent>
+          <Button
+            variant="outline"
+            onClick={() =>
+              void requestSync()
+                .catch(() => undefined)
+                .then(() => downloadExport())
+                .then(() => toast.success('Exportação gerada.'))
+                .catch((e) => toast.error(errorMessage(e)))
+            }
+          >
+            Exportar
+          </Button>
+        </CardHeader>
       </Card>
 
       <Card className="border-danger/40">

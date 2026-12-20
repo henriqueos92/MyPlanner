@@ -30,7 +30,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
           'flex min-h-11 w-full items-center gap-2.5 rounded-md text-left outline-none transition-colors hover:bg-surface-secondary data-[state=open]:bg-surface-secondary',
           collapsed ? 'justify-center p-1.5' : 'px-2 py-1.5',
         )}
-        aria-label={`Workspace atual: ${active.name}. Trocar workspace`}
+        aria-label={collapsed ? `${active.name}: trocar workspace` : undefined}
       >
         <WorkspaceIcon icon={active.icon} color={active.color} />
         {!collapsed && (
@@ -40,6 +40,7 @@ export function WorkspaceSwitcher({ collapsed = false }: { collapsed?: boolean }
               <span className="truncate text-xs text-fg-muted">{ROLE_LABEL[active.role]}</span>
             </span>
             <ChevronsUpDown className="size-4 text-fg-muted" aria-hidden />
+            <span className="sr-only">Trocar workspace</span>
           </>
         )}
       </DropdownMenuTrigger>

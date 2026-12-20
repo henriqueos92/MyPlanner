@@ -1,3 +1,4 @@
+import { readFunctionError } from '@/infrastructure/supabase/functionErrors'
 import { appUrl } from '@/lib/env'
 import { getSupabase } from '@/infrastructure/supabase/client'
 import type { WorkspaceRole, WorkspaceType } from '@/infrastructure/supabase/database.types'
@@ -159,11 +160,9 @@ export const workspaceService = {
     if (!error && data?.token) {
       return { link: invitationLink(data.token), emailSent: data.email_sent, expiresAt: data.expires_at }
     }
-    const status = (error as { context?: Response } | null)?.context?.status
-    if (error && status && status !== 404) {
-      const body = (await (error as { context: Response }).context.json().catch(() => null)) as { error?: string } | null
-      throw new AppError(body?.error ?? 'Não foi possível criar o convite.')
-    }
+    // Função indisponível (não publicada/sem resposta): cai para o convite por link via RPC.
+    const failure = error ? await readFunctionError(error) : null
+    if (failure?.status && failure.status !== 404) throw new AppError(failure.message ?? 'Não foi possível criar o convite.')
     const rows = unwrap(
       await sb.rpc('create_workspace_invitation', { p_workspace_id: workspaceId, p_email: email, p_role: role }),
     )

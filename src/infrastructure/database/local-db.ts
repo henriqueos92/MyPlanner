@@ -1,11 +1,37 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type {
+  CategoryRow,
+  ConnectedAccountRow,
+  EventRow,
+  ExternalCalendarRow,
+  GoalRow,
+  HabitLogRow,
+  HabitRow,
+  ProjectRow,
+  ExternalEventRow,
+  NotebookItemRow,
+  NotebookPageRow,
+  NotebookRow,
+  NotebookStrokeRow,
   PlannerSettingsRow,
+  ReminderRow,
+  TaskRow,
   ProfileRow,
   WorkspaceMemberRow,
   WorkspaceRow,
 } from '@/infrastructure/supabase/database.types'
 import type { OutboxOperation } from '@/infrastructure/sync/types'
+
+/** Arquivo de imagem guardado no dispositivo (enviado ao Storage pela outbox; também cache). */
+export interface MediaEntry {
+  id: string // = notebook_items.id
+  path: string
+  mime: string
+  /** Bytes da imagem. ArrayBuffer (e não Blob): o Safari pode recusar Blob no IndexedDB. */
+  data: ArrayBuffer
+  uploaded: boolean
+  cachedAt: string
+}
 
 export interface MetaEntry {
   key: string
@@ -24,6 +50,22 @@ export class PlannerLocalDb extends Dexie {
   settings!: EntityTable<PlannerSettingsRow, 'user_id'>
   outbox!: EntityTable<OutboxOperation, 'operationId'>
   meta!: EntityTable<MetaEntry, 'key'>
+  categories!: EntityTable<CategoryRow, 'id'>
+  events!: EntityTable<EventRow, 'id'>
+  tasks!: EntityTable<TaskRow, 'id'>
+  reminders!: EntityTable<ReminderRow, 'id'>
+  accounts!: EntityTable<ConnectedAccountRow, 'id'>
+  externalCalendars!: EntityTable<ExternalCalendarRow, 'id'>
+  externalEvents!: EntityTable<ExternalEventRow, 'id'>
+  notebooks!: EntityTable<NotebookRow, 'id'>
+  pages!: EntityTable<NotebookPageRow, 'id'>
+  strokes!: EntityTable<NotebookStrokeRow, 'id'>
+  items!: EntityTable<NotebookItemRow, 'id'>
+  media!: EntityTable<MediaEntry, 'id'>
+  projects!: EntityTable<ProjectRow, 'id'>
+  goals!: EntityTable<GoalRow, 'id'>
+  habits!: EntityTable<HabitRow, 'id'>
+  habitLogs!: EntityTable<HabitLogRow, 'id'>
 
   readonly userId: string
 
@@ -37,6 +79,35 @@ export class PlannerLocalDb extends Dexie {
       settings: 'user_id',
       outbox: 'operationId, status, createdAt, entityType, entityId, [status+createdAt]',
       meta: 'key',
+    })
+    // v2 — Etapa 3: conteúdo sincronizado (inclui tombstones com deleted_at).
+    this.version(2).stores({
+      categories: 'id, workspace_id, updated_at',
+      events: 'id, workspace_id, starts_at, recurrence_parent_id, updated_at',
+      tasks: 'id, workspace_id, due_date, status, event_id, updated_at',
+      reminders: 'id, workspace_id, remind_at, event_id, task_id, updated_at',
+    })
+    // v3 — Etapa 4: contas Outlook, calendários e eventos externos (cache para uso offline).
+    this.version(3).stores({
+      accounts: 'id',
+      externalCalendars: 'id, connected_account_id',
+      externalEvents: 'id, external_calendar_id, connected_account_id, starts_at, updated_at',
+    })
+    // v4 — Etapa 5: cadernos, páginas, traços, imagens e arquivos locais.
+    this.version(4).stores({
+      notebooks: 'id, workspace_id, updated_at',
+      pages: 'id, workspace_id, notebook_id, updated_at',
+      strokes: 'id, workspace_id, page_id, updated_at',
+      items: 'id, workspace_id, page_id, updated_at',
+      media: 'id, uploaded',
+    })
+    // v5 — Fase 7: projetos, metas, hábitos e registros; tarefas indexadas por projeto.
+    this.version(5).stores({
+      projects: 'id, workspace_id, updated_at',
+      goals: 'id, workspace_id, project_id, updated_at',
+      habits: 'id, workspace_id, updated_at',
+      habitLogs: 'id, workspace_id, habit_id, log_date, updated_at',
+      tasks: 'id, workspace_id, due_date, status, event_id, project_id, updated_at',
     })
   }
 }
@@ -53,6 +124,12 @@ export function openLocalDb(userId: string): PlannerLocalDb {
   if (current && current.userId === userId) return current
   current?.close()
   current = new PlannerLocalDb(userId)
+  // Outra aba abriu uma versão mais nova do banco (app atualizado): fecha e pede recarga.
+  current.on('versionchange', () => {
+    current?.close()
+    window.dispatchEvent(new CustomEvent('my-planner:db-outdated'))
+    return false
+  })
   return current
 }
 

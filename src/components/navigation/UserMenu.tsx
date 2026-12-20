@@ -30,9 +30,9 @@ export function UserMenu({ align = 'start' }: { align?: 'start' | 'end' }) {
       <DropdownMenu>
         <DropdownMenuTrigger
           className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-md p-1.5 text-left outline-none hover:bg-surface-secondary data-[state=open]:bg-surface-secondary lg:justify-start"
-          aria-label="Menu da conta"
         >
           <Avatar name={name} />
+          <span className="sr-only">Menu da conta</span>
           <span className={cn('hidden min-w-0 flex-1 flex-col lg:flex', align === 'end' && 'lg:hidden')}>
             <span className="truncate text-sm font-medium">{name}</span>
             <span className="truncate text-xs text-fg-muted">{user?.email}</span>
