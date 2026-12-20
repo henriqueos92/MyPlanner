@@ -52,53 +52,42 @@ export function PlannerCover() {
 
   return (
     <div
-      className="fixed inset-0 z-[70] grid place-items-center overflow-hidden pb-safe pt-safe transition-opacity duration-500 ease-out"
-      style={{ opacity: opening ? 0 : 1, transitionDelay: opening ? '650ms' : '0ms' }}
+      className="fixed inset-0 z-[70] overflow-hidden transition-opacity duration-500 ease-out"
+      style={{ perspective: '2400px', opacity: opening ? 0 : 1, transitionDelay: opening ? `${TURN_MS - 250}ms` : '0ms' }}
       data-testid="planner-cover"
     >
-      {/* Fundo: cor escura do tema e, por cima, a própria capa desfocada. */}
-      <div aria-hidden className="absolute inset-0" style={{ backgroundColor: theme.night }} />
-      <div aria-hidden className="absolute inset-0 scale-110 bg-cover bg-center blur-2xl brightness-[0.45]" style={{ backgroundImage: `url(${src})` }} />
-
-      <div className="relative flex flex-col items-center gap-5" style={{ perspective: '2200px' }}>
-        <div className="relative h-[min(86dvh,calc((100vw-3rem)*4/3))] aspect-[3/4]">
-          {/* "Primeira página" que aparece por trás da capa ao abrir. */}
-          <div
-            aria-hidden
-            className="absolute inset-0 rounded-r-xl bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_31px,var(--border)_31px,var(--border)_32px)] bg-surface shadow-pop"
-          />
-          {/* A capa gira pela lombada. Ao passar de 90° a imagem dá lugar ao verso (papel),
-              sem depender de backface-visibility (instável no WebKit). */}
-          <div
-            className="absolute inset-0 origin-left transition-transform ease-[cubic-bezier(0.6,0.05,0.3,1)] "
-            style={{ transform: opening ? 'rotateY(-165deg)' : 'rotateY(0deg)', transitionDuration: `${TURN_MS}ms` }}
-          >
-            <button
-              ref={button}
-              type="button"
-              onClick={open}
-              disabled={opening}
-              aria-label={`Abrir o planner (capa ${theme.label})`}
-              className="absolute inset-0 overflow-hidden rounded-l-sm rounded-r-xl shadow-[0_30px_80px_rgb(0_0_0/0.45)] outline-offset-4"
-            >
-              <img src={src} alt="" className="size-full object-cover" style={{ backgroundColor: theme.light }} draggable={false} />
-              {/* Lombada: sombra e brilho do vinco. */}
-              <span aria-hidden className="absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-black/35 via-white/10 to-transparent" />
-            </button>
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 rounded-l-sm rounded-r-xl bg-surface-secondary"
-              style={{ opacity: opening ? 1 : 0, transition: `opacity 0s linear ${EDGE_MS}ms` }}
-            />
-          </div>
-        </div>
-        <p
-          className="text-sm font-medium tracking-wide text-white/85 transition-opacity duration-300"
-          style={{ opacity: opening ? 0 : 1 }}
-          aria-hidden
+      {/* A capa ocupa a tela inteira e gira pela borda esquerda, como a capa de uma agenda.
+          Ao passar de 90° a imagem dá lugar ao verso (papel), sem depender de
+          backface-visibility (instável no WebKit). */}
+      <div
+        className="absolute inset-0 origin-left transition-transform ease-[cubic-bezier(0.6,0.05,0.3,1)]"
+        style={{ transform: opening ? 'rotateY(-165deg)' : 'rotateY(0deg)', transitionDuration: `${TURN_MS}ms` }}
+      >
+        <button
+          ref={button}
+          type="button"
+          onClick={open}
+          disabled={opening}
+          aria-label={`Abrir o planner (capa ${theme.label})`}
+          className="absolute inset-0 block size-full overflow-hidden outline-none"
+          style={{ backgroundColor: theme.night }}
         >
-          Toque na capa para abrir
-        </p>
+          <img src={src} alt="" className="size-full object-cover" draggable={false} />
+          {/* Lombada: sombra discreta na borda esquerda. */}
+          <span aria-hidden className="absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/30 to-transparent" />
+          <span
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/45 to-transparent pb-[calc(1.75rem+env(safe-area-inset-bottom))] pt-16 text-sm font-medium tracking-wide text-white/90 transition-opacity duration-300"
+            style={{ opacity: opening ? 0 : 1 }}
+          >
+            Toque na capa para abrir
+          </span>
+        </button>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-surface-secondary"
+          style={{ opacity: opening ? 1 : 0, transition: `opacity 0s linear ${EDGE_MS}ms` }}
+        />
       </div>
     </div>
   )
