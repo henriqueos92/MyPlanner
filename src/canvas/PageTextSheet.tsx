@@ -4,6 +4,7 @@ import type { NotebookItemRow, NotebookPageRow, NotebookStrokeRow } from '@/infr
 import { notebookService, strokeFromRow } from '@/services/notebooks/notebookService'
 import { cn, errorMessage } from '@/lib/utils'
 import { PathCache, renderScene } from './CanvasRenderer'
+import { canvasImageFromItem } from './imageEdit'
 import { LINE_SPACING, PAGE_TEXT_FONTS, TEXT_INK, cssFont, fontDef, textBox, type PageTextFont } from './pageText'
 
 interface Props {
@@ -30,6 +31,12 @@ export function PageTextSheet({ page, strokes, items, mediaUrls, readOnly }: Pro
   const [title, setTitle] = useState(page.title)
   const titleTimer = useRef<number | undefined>(undefined)
   const pendingTitle = useRef<string | null>(null)
+  // Título renomeado em outro lugar (menu da página, outro aparelho) atualiza o campo.
+  const [seenTitle, setSeenTitle] = useState(page.title)
+  if (page.title !== seenTitle) {
+    setSeenTitle(page.title)
+    if (pendingTitle.current === null) setTitle(page.title)
+  }
 
   // Ajusta a folha à largura disponível (no máximo 100%).
   useLayoutEffect(() => {
@@ -68,7 +75,7 @@ export function PageTextSheet({ page, strokes, items, mediaUrls, readOnly }: Pro
     renderScene(ctx, {
       page: { width: page.width, height: page.height, background: page.background },
       strokes: canvasStrokes,
-      images: items.map((i) => ({ id: i.id, src: mediaUrls.get(i.id) ?? null, x: i.x, y: i.y, w: i.w, h: i.h })),
+      images: items.map((i) => canvasImageFromItem(i, mediaUrls.get(i.id) ?? null)),
       imageElements,
       hiddenIds: new Set(),
       camera: { scale: 1, x: 0, y: 0 },

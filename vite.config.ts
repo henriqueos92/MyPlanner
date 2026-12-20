@@ -15,7 +15,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png', 'theme-init.js'],
+      includeAssets: ['icons/favicon.png', 'icons/apple-touch-icon.png', 'theme-init.js'],
       manifest: {
         id: '/',
         name: 'My Planner',

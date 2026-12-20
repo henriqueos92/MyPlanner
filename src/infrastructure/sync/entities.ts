@@ -109,7 +109,7 @@ const DEFAULTS: { [K in EntityType]: Partial<EntityMap[K]> } = {
   notebook: { description: '', color: '#E8C4A8', category_id: null, sort_order: 0, kind: 'notebook' },
   page: { title: '', body: '', background: 'lined', width: 1000, height: 1414, sort_order: 0, page_date: null, text_font: 'hand' },
   stroke: { sort_order: 0 },
-  item: { kind: 'image', mime_type: 'image/jpeg', x: 0, y: 0, w: 300, h: 200, sort_order: 0 },
+  item: { kind: 'image', mime_type: 'image/jpeg', x: 0, y: 0, w: 300, h: 200, rotation: 0, crop_x: 0, crop_y: 0, crop_w: 1, crop_h: 1, sort_order: 0 },
   project: { description: '', status: 'active', color: '#A3B5A5', start_date: null, due_date: null, owner_id: null, sort_order: 0 },
   goal: { description: '', project_id: null, target_date: null, unit: '%', start_value: 0, current_value: 0, target_value: 100, completed_at: null, sort_order: 0 },
   habit: { color: '#B9C5A6', frequency: 'daily', weekdays: [0, 1, 2, 3, 4, 5, 6], times_per_week: 3, goal_id: null, archived_at: null, sort_order: 0 },

@@ -39,7 +39,12 @@ export function EventDetailsDialog({ occurrence: o, onOpenChange, categories, wo
   const external = externalOf(o)
   const category = e.category_id ? categories.get(e.category_id) : undefined
   const editable = external ? external.source.canEdit && !external.row.external_event_id.startsWith('pending:') : canEdit
-  const origin = external ? `Outlook · ${external.source.label} · ${external.source.sublabel}` : `My Planner · ${workspaceName}`
+  const holiday = external?.source.kind === 'holiday'
+  const origin = holiday
+    ? 'Feriados nacionais · Brasil'
+    : external
+      ? `Outlook · ${external.source.label} · ${external.source.sublabel}`
+      : `My Planner · ${workspaceName}`
   return (
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent title={e.title} description={<span className="first-letter:uppercase">{whenText(o)}</span>}>
@@ -52,7 +57,8 @@ export function EventDetailsDialog({ occurrence: o, onOpenChange, categories, wo
           </div>
           {external && !external.source.canEdit && (
             <p className="flex items-center gap-2 text-fg-muted">
-              <Lock className="size-4" aria-hidden /> Somente leitura: a conta foi conectada sem permissão de escrita.
+              <Lock className="size-4" aria-hidden />{' '}
+              {holiday ? 'Calculado automaticamente pelo planner; não pode ser editado.' : 'Somente leitura: as agendas conectadas não são alteradas pelo planner.'}
             </p>
           )}
           {(pending || external?.row.sync_status === 'pending') && (

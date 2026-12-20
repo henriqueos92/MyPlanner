@@ -171,7 +171,23 @@ export const notebookService = {
     void requestSync()
   },
 
-  removeItem(item: NotebookItemRow) {
+  removeItem(item: Pick<NotebookItemRow, 'id'>) {
     return syncedRepository.remove('item', item.id)
+  },
+
+  /** Ajusta tamanho, recorte e giro de uma imagem (o arquivo original não muda). */
+  updateImage(id: string, e: { x: number; y: number; w: number; h: number; rotation: number; crop: { x: number; y: number; w: number; h: number } }) {
+    const r = (n: number) => Math.round(n * 10_000) / 10_000
+    return syncedRepository.update('item', id, {
+      x: e.x,
+      y: e.y,
+      w: e.w,
+      h: e.h,
+      rotation: e.rotation,
+      crop_x: r(e.crop.x),
+      crop_y: r(e.crop.y),
+      crop_w: r(Math.min(e.crop.w, 1 - e.crop.x)),
+      crop_h: r(Math.min(e.crop.h, 1 - e.crop.y)),
+    } as never)
   },
 }

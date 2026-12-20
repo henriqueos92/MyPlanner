@@ -29,7 +29,7 @@ describe('origens da agenda', () => {
   )
 
   it('My Planner + calendários selecionados; permissão de escrita combinada', () => {
-    expect(sources.map((s) => s.id)).toEqual([PLANNER_SOURCE_ID, 'c1', 'c2'])
+    expect(sources.map((s) => s.id)).toEqual([PLANNER_SOURCE_ID, 'c1', 'c2', 'feriados-br'])
     // Somente leitura por padrão: nem a conta com Calendars.ReadWrite vira destino de escrita.
     expect(sources.find((s) => s.id === 'c1')?.canEdit).toBe(false)
     expect(sources.find((s) => s.id === 'c2')?.canEdit).toBe(false) // conta somente leitura
@@ -38,11 +38,12 @@ describe('origens da agenda', () => {
   it('modos de filtro', () => {
     const vis = (mode: Parameters<typeof isSourceVisible>[0], hidden: string[] = []) =>
       sources.filter((s) => isSourceVisible(mode, hidden, s)).map((s) => s.id)
-    expect(vis('all')).toEqual(['planner', 'c1', 'c2'])
-    expect(vis('personal')).toEqual(['c1'])
-    expect(vis('work')).toEqual(['c2'])
-    expect(vis('planner')).toEqual(['planner'])
-    expect(vis('custom', ['c1'])).toEqual(['planner', 'c2'])
+    expect(vis('all')).toEqual(['planner', 'c1', 'c2', 'feriados-br'])
+    expect(vis('personal')).toEqual(['c1', 'feriados-br'])
+    expect(vis('work')).toEqual(['c2', 'feriados-br'])
+    expect(vis('planner')).toEqual(['planner', 'feriados-br'])
+    expect(vis('custom', ['c1'])).toEqual(['planner', 'c2', 'feriados-br'])
+    expect(vis('custom', ['feriados-br'])).toEqual(['planner', 'c1', 'c2'])
   })
 
   it('marcar/desmarcar uma origem vira seleção personalizada preservando o que estava visível', () => {
@@ -50,7 +51,7 @@ describe('origens da agenda', () => {
     useCalendarPrefs.getState().toggleSource('planner', sources)
     const s = useCalendarPrefs.getState()
     expect(s.sourceMode).toBe('custom')
-    expect(sources.filter((x) => isSourceVisible(s.sourceMode, s.hiddenSourceIds, x)).map((x) => x.id)).toEqual(['planner', 'c2'])
+    expect(sources.filter((x) => isSourceVisible(s.sourceMode, s.hiddenSourceIds, x)).map((x) => x.id)).toEqual(['planner', 'c2', 'feriados-br'])
   })
 
   it('evento externo preserva a origem e não tem recorrência local', () => {

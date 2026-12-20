@@ -231,4 +231,21 @@ describe('restaurar (desfazer exclusão)', () => {
     expect((await apply(alice, 'page', 'update', pg, { text_font: 'comic' }, 2)).status).toBe('rejected')
     expect((await apply(bob, 'page', 'update', pg, { text_font: 'sans' }, 2)).status).not.toBe('applied')
   })
+
+  it('imagem do caderno guarda giro e recorte, dentro dos limites', async () => {
+    const nb = crypto.randomUUID()
+    const pg = crypto.randomUUID()
+    const it1 = crypto.randomUUID()
+    await apply(alice, 'notebook', 'create', nb, { title: 'Fotos' })
+    await apply(alice, 'page', 'create', pg, { notebook_id: nb })
+    expect((await apply(alice, 'item', 'create', it1, { page_id: pg, storage_path: `${ws}/${pg}/b.png`, mime_type: 'image/png' })).status).toBe('applied')
+    const edit = { x: 10, y: 20, w: 200, h: 150, rotation: 90, crop_x: 0.1, crop_y: 0.2, crop_w: 0.5, crop_h: 0.6 }
+    expect((await apply(alice, 'item', 'update', it1, edit, 1)).status).toBe('applied')
+    const [row] = await db.query<{ rotation: number; crop_w: number }>('select rotation, crop_w from notebook_items where id = $1', [it1])
+    expect(row.rotation).toBe(90)
+    expect(row.crop_w).toBeCloseTo(0.5)
+    expect((await apply(alice, 'item', 'update', it1, { rotation: 45 }, 2)).status).toBe('rejected')
+    expect((await apply(alice, 'item', 'update', it1, { crop_x: 0.8, crop_w: 0.5 }, 2)).status).toBe('rejected')
+    expect((await apply(bob, 'item', 'update', it1, { rotation: 180 }, 2)).status).not.toBe('applied')
+  })
 })

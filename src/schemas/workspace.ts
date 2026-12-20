@@ -11,14 +11,43 @@ export const WORKSPACE_COLORS = [
   { value: '#E4C6A5', label: 'Soft Terracotta' },
 ] as const
 
-export const WORKSPACE_ICONS = ['briefcase', 'users', 'home', 'heart', 'book-open', 'star', 'folder', 'target'] as const
+export const WORKSPACE_ICONS = [
+  'user',
+  'users',
+  'briefcase',
+  'building-2',
+  'laptop',
+  'home',
+  'heart',
+  'book-open',
+  'graduation-cap',
+  'calendar',
+  'target',
+  'star',
+  'sparkles',
+  'folder',
+  'landmark',
+  'piggy-bank',
+  'shopping-cart',
+  'dumbbell',
+  'stethoscope',
+  'leaf',
+  'plane',
+  'coffee',
+  'music',
+  'camera',
+  'palette',
+] as const
+
+const DEFAULT_COLOR = '#A3B5A5'
 
 export const workspaceSchema = z.object({
   name: z.string().trim().min(1, 'Informe um nome').max(80, 'Use no máximo 80 caracteres'),
-  description: z.string().trim().max(500, 'Use no máximo 500 caracteres'),
+  // Só o nome é obrigatório: o resto tem um valor padrão quando fica vazio ou é desconhecido.
+  description: z.string().trim().max(500, 'Use no máximo 500 caracteres').catch(''),
   type: z.enum(['professional', 'shared']),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Cor inválida'),
-  icon: z.enum(WORKSPACE_ICONS),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).catch(DEFAULT_COLOR),
+  icon: z.string().trim().min(1).max(40).catch('folder'),
 })
 
 export const inviteSchema = z.object({

@@ -1,6 +1,6 @@
 import { addDays, format, isToday, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { AlertCircle, Bell, CalendarDays, CalendarPlus, CheckSquare, Cloud, ListPlus, Plus } from 'lucide-react'
+import { AlertCircle, Bell, CalendarDays, CalendarPlus, CheckSquare, Cloud, ListPlus, Plus, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -19,6 +19,7 @@ import { expandOccurrences, occurrencesOnDay } from '@/modules/calendar/lib/occu
 import { dateKey, formatTime } from '@/modules/calendar/lib/time'
 import { isDueToday, isOpen, isOverdue, sortTasks } from '@/services/tasks/taskRules'
 import { taskService } from '@/services/tasks/taskService'
+import { outlookService } from '@/services/outlook/outlookService'
 import { permissions } from '@/services/workspace/permissions'
 import { useAuthStore } from '@/stores/authStore'
 import { isCategoryVisible, useCalendarPrefs } from '@/stores/calendarPrefsStore'
@@ -287,7 +288,10 @@ export function DashboardPage() {
               <Cloud className="size-4 text-fg-muted" aria-hidden /> {sync.label}
             </p>
             <div>
-              <p className="mb-1 text-xs font-medium text-fg-muted">Calendários conectados</p>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-fg-muted">Calendários conectados</p>
+                {sourcesData.accounts.length > 0 && <SyncCalendarsButton accounts={sourcesData.accounts} />}
+              </div>
               <ul className="flex flex-col gap-1">
                 {sourcesData.sources.map((s) => (
                   <li key={s.id} className="flex items-center gap-2">
@@ -308,5 +312,43 @@ export function DashboardPage() {
         </Card>
       </div>
     </div>
+  )
+}
+
+/** Atualiza agora os calendários conectados (Outlook por login ou por link .ics). */
+function SyncCalendarsButton({ accounts }: { accounts: { last_synced_at: string | null }[] }) {
+  const [syncing, setSyncing] = useState(false)
+  const last = accounts.reduce<string | null>((max, a) => (a.last_synced_at && (!max || a.last_synced_at > max) ? a.last_synced_at : max), null)
+
+  async function run() {
+    setSyncing(true)
+    try {
+      const results = await outlookService.syncNow()
+      const failed = results.filter((r) => !r.ok)
+      if (failed.length) toast.error(failed[0].error ?? 'Não foi possível atualizar uma das agendas.')
+      else toast.success('Calendários atualizados.')
+    } catch (e) {
+      toast.error(errorMessage(e))
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  return (
+    <span className="flex items-center gap-1.5">
+      {last && <span className="text-[11px] text-fg-muted">{format(new Date(last), 'HH:mm')}</span>}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => void run()}
+        disabled={syncing}
+        aria-label="Sincronizar calendários conectados"
+        title={last ? `Última atualização: ${format(new Date(last), "d 'de' MMM, HH:mm", { locale: ptBR })}` : undefined}
+        className="h-8 gap-1.5 px-2 text-xs"
+      >
+        <RefreshCw className={cn('size-3.5', syncing && 'animate-spin')} aria-hidden />
+        {syncing ? 'Atualizando…' : 'Sincronizar'}
+      </Button>
+    </span>
   )
 }

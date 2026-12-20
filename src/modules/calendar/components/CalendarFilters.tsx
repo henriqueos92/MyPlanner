@@ -64,7 +64,7 @@ export function CalendarFilters({ categories, sources, onManageCategories }: Pro
                     onChange={() => prefs.toggleSource(s.id, sources)}
                     color={s.color}
                     className="-ml-3"
-                    disabled={!hasOutlook}
+                    disabled={sources.length < 2}
                   />
                   <span className="min-w-0">
                     <span className="block truncate">{s.label}</span>
