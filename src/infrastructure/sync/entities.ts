@@ -107,7 +107,7 @@ const DEFAULTS: { [K in EntityType]: Partial<EntityMap[K]> } = {
   },
   reminder: { notes: '', recurrence_rule: null, event_id: null, task_id: null, completed_at: null },
   notebook: { description: '', color: '#E8C4A8', category_id: null, sort_order: 0, kind: 'notebook' },
-  page: { title: '', body: '', background: 'lined', width: 1000, height: 1414, sort_order: 0, page_date: null },
+  page: { title: '', body: '', background: 'lined', width: 1000, height: 1414, sort_order: 0, page_date: null, text_font: 'hand' },
   stroke: { sort_order: 0 },
   item: { kind: 'image', mime_type: 'image/jpeg', x: 0, y: 0, w: 300, h: 200, sort_order: 0 },
   project: { description: '', status: 'active', color: '#A3B5A5', start_date: null, due_date: null, owner_id: null, sort_order: 0 },

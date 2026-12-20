@@ -1,5 +1,6 @@
 import { getStroke } from 'perfect-freehand'
 import { strokeBounds } from './geometry'
+import { drawPageText, type SceneText } from './pageText'
 import type { Camera, CanvasImage, CanvasStroke, PageBackground, Rect, StrokePoint } from './types'
 
 export const PAPER = '#FFFFFF'
@@ -118,6 +119,8 @@ export interface SceneInput {
   cssHeight: number
   dpr: number
   paths: PathCache
+  /** Texto digitado da página (fica abaixo da tinta). */
+  text?: SceneText
   /** Deslocamento temporário da seleção sendo arrastada. */
   dragging?: { ids: Set<string>; dx: number; dy: number }
 }
@@ -162,6 +165,8 @@ export function renderScene(ctx: CanvasRenderingContext2D, s: SceneInput): void 
       ctx.fillRect(x, y, img.w, img.h)
     }
   }
+
+  if (s.text) drawPageText(ctx, s.page, s.text, view)
 
   for (const stroke of s.strokes) {
     if (s.hiddenIds.has(stroke.id)) continue

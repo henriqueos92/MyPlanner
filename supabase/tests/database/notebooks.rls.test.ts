@@ -221,4 +221,14 @@ describe('restaurar (desfazer exclusão)', () => {
     expect((await apply(alice, 'page', 'delete', day, {}, 1)).status).toBe('applied')
     expect((await apply(alice, 'page', 'create', crypto.randomUUID(), { notebook_id: journal, page_date: '2026-12-20' })).status).toBe('applied')
   })
+
+  it('fonte do texto da página sincroniza e só aceita as fontes conhecidas', async () => {
+    const nb = crypto.randomUUID()
+    const pg = crypto.randomUUID()
+    await apply(alice, 'notebook', 'create', nb, { title: 'Notas' })
+    expect((await apply(alice, 'page', 'create', pg, { notebook_id: nb, body: 'Olá' })).status).toBe('applied')
+    expect((await apply(alice, 'page', 'update', pg, { text_font: 'script' }, 1)).status).toBe('applied')
+    expect((await apply(alice, 'page', 'update', pg, { text_font: 'comic' }, 2)).status).toBe('rejected')
+    expect((await apply(bob, 'page', 'update', pg, { text_font: 'sans' }, 2)).status).not.toBe('applied')
+  })
 })

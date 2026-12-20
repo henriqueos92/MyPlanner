@@ -47,7 +47,7 @@ export const notebookService = {
     } as never)
   },
 
-  updatePage(id: string, patch: Partial<Pick<NotebookPageRow, 'title' | 'body' | 'background'>>) {
+  updatePage(id: string, patch: Partial<Pick<NotebookPageRow, 'title' | 'body' | 'background' | 'text_font'>>) {
     return syncedRepository.update('page', id, patch as never)
   },
 

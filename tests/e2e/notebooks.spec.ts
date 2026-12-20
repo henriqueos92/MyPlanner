@@ -131,12 +131,21 @@ test('seleção por laço move os traços', async ({ page }) => {
   await expect.poll(() => (state.tables.notebook_strokes[0].points as number[][])[0][1]).toBeGreaterThan(100)
 })
 
-test('texto digitado é salvo e encontrado na busca', async ({ page }) => {
+test('texto digitado na folha: salvo, com fonte escolhida, visível na escrita e na busca', async ({ page }) => {
   await createNotebook(page, 'Projeto Alfa')
   await page.getByRole('radio', { name: 'Texto', exact: true }).click()
   await page.getByLabel('Título da página').fill('Kickoff')
-  await page.getByLabel('Anotações da página').fill('Definir orçamento com o financeiro até sexta.')
+  const sheet = page.getByLabel('Texto da página')
+  await sheet.fill('Definir orçamento com o financeiro até sexta.')
   await expect.poll(() => state.tables.notebook_pages[0]?.body).toBe('Definir orçamento com o financeiro até sexta.')
+  // Uma linha de texto por pauta (32 px lógicos).
+  await expect(sheet).toHaveCSS('line-height', '32px')
+  await page.getByRole('radio', { name: 'Cursiva' }).click()
+  await expect.poll(() => state.tables.notebook_pages[0]?.text_font).toBe('script')
+  await expect(sheet).toHaveCSS('font-family', /Dancing Script/)
+  // De volta à escrita à mão: o texto continua na folha (desenhado no canvas).
+  await page.getByRole('radio', { name: 'Escrita', exact: true }).click()
+  await expect(page.getByTestId('canvas-host')).toBeVisible()
   await page.goto('/cadernos')
   await page.getByLabel('Buscar anotações').fill('orçamento')
   await expect(page.getByRole('link', { name: /Projeto Alfa · Kickoff/ })).toBeVisible()
