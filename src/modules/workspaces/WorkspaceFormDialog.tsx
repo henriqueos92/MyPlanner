@@ -3,6 +3,7 @@ import { Check } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { WorkspaceIcon } from '@/components/shared/WorkspaceIcon'
+import { WORKSPACE_ICON_SET } from '@/components/shared/workspaceIcons'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -76,7 +77,7 @@ function WorkspaceForm({
               </NativeSelect>
             </FormField>
           )}
-          <FormField label="Descrição" error={errors.description?.message}>
+          <FormField label="Descrição (opcional)" error={errors.description?.message}>
             <Textarea rows={2} {...form.register('description')} />
           </FormField>
 
@@ -109,11 +110,12 @@ function WorkspaceForm({
               <legend>Ícone</legend>
             </Label>
             <div className="flex flex-wrap gap-2">
-              {WORKSPACE_ICONS.map((name) => (
+              {[...WORKSPACE_ICONS, ...(icon && !(WORKSPACE_ICONS as readonly string[]).includes(icon) ? [icon] : [])].map((name) => (
                 <button
                   key={name}
                   type="button"
-                  aria-label={`Ícone ${name}`}
+                  aria-label={`Ícone ${WORKSPACE_ICON_SET[name]?.label ?? name}`}
+                  title={WORKSPACE_ICON_SET[name]?.label}
                   aria-pressed={icon === name}
                   onClick={() => form.setValue('icon', name, { shouldDirty: true })}
                   className={cn('rounded-md p-1 ring-offset-2 ring-offset-surface', icon === name && 'ring-2 ring-fg')}

@@ -248,6 +248,13 @@ export type NotebookItemRow = Audit & {
   y: number
   w: number
   h: number
+  /** Giro em graus (0, 90, 180, 270). */
+  rotation: number
+  /** Recorte na imagem original, em frações (0–1). */
+  crop_x: number
+  crop_y: number
+  crop_w: number
+  crop_h: number
   sort_order: number
 }
 

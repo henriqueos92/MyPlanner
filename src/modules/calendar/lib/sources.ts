@@ -7,14 +7,17 @@ import type {
   SourceMode,
 } from '@/infrastructure/supabase/database.types'
 import { PLANNER_COLOR } from './colors'
+import { holidaysBetween, holidayTitle } from './holidays'
 import type { Occurrence } from './occurrences'
 import { deviceTimeZone } from './time'
 
 export const PLANNER_SOURCE_ID = 'planner'
+export const HOLIDAY_SOURCE_ID = 'feriados-br'
+export const HOLIDAY_COLOR = '#B5775F'
 
 export interface CalendarSource {
   id: string
-  kind: 'planner' | 'outlook'
+  kind: 'planner' | 'outlook' | 'holiday'
   accountKind: 'personal' | 'work' | null
   label: string
   sublabel: string
@@ -56,10 +59,21 @@ export function buildSources(accounts: ConnectedAccountRow[], calendars: Externa
       calendar: cal,
     })
   }
+  sources.push({
+    id: HOLIDAY_SOURCE_ID,
+    kind: 'holiday',
+    accountKind: null,
+    label: 'Feriados nacionais',
+    sublabel: 'Brasil',
+    color: HOLIDAY_COLOR,
+    canEdit: false,
+  })
   return sources
 }
 
 export function isSourceVisible(mode: SourceMode, hidden: string[], source: Pick<CalendarSource, 'id' | 'kind' | 'accountKind'>): boolean {
+  // Feriados aparecem em todos os modos; só somem se forem desmarcados na seleção personalizada.
+  if (source.kind === 'holiday') return mode !== 'custom' || !hidden.includes(source.id)
   switch (mode) {
     case 'all':
       return true
@@ -103,6 +117,48 @@ export function externalToCalendarEvent(row: ExternalEventRow, source: CalendarS
     deleted_at: row.deleted_at,
     external: { row, source },
   }
+}
+
+/** Feriados nacionais como eventos de dia inteiro, somente leitura (calculados no aparelho). */
+export function holidayEvents(source: CalendarSource, fromYear: number, toYear: number): CalendarEvent[] {
+  const stamp = new Date(Date.UTC(fromYear, 0, 1)).toISOString()
+  return holidaysBetween(fromYear, toYear).map((h) => {
+    const start = `${h.date}T00:00:00.000Z`
+    const end = new Date(Date.parse(start) + 86_400_000).toISOString()
+    const id = `holiday:${h.date}:${h.name}`
+    const row: ExternalEventRow = {
+      id,
+      user_id: '',
+      connected_account_id: '',
+      external_calendar_id: source.id,
+      provider: 'microsoft',
+      external_event_id: id,
+      series_master_id: null,
+      ical_uid: null,
+      event_type: 'holiday',
+      title: holidayTitle(h),
+      location: '',
+      description: h.kind === 'optional' ? 'Ponto facultativo nacional: depende do empregador e da cidade.' : 'Feriado nacional.',
+      starts_at: start,
+      ends_at: end,
+      all_day: true,
+      timezone: 'UTC',
+      is_cancelled: false,
+      show_as: 'free',
+      organizer: null,
+      attendees: [],
+      web_link: null,
+      online_meeting_url: null,
+      change_key: null,
+      original_updated_at: null,
+      sync_status: 'synced',
+      created_at: stamp,
+      updated_at: stamp,
+      version: 1,
+      deleted_at: null,
+    }
+    return externalToCalendarEvent(row, source)
+  })
 }
 
 export function externalOf(o: Occurrence): CalendarEvent['external'] {

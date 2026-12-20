@@ -5,6 +5,7 @@ import type { ConnectedAccountRow, ExternalCalendarRow, ExternalEventRow } from 
 import {
   buildSources,
   externalToCalendarEvent,
+  holidayEvents,
   isSourceVisible,
   PLANNER_SOURCE_ID,
   type CalendarEvent,
@@ -13,6 +14,8 @@ import {
 import { useCalendarPrefs } from '@/stores/calendarPrefsStore'
 
 const EMPTY: never[] = []
+/** Ano em que o app abriu: feriados de 5 anos antes a 10 anos depois. */
+const THIS_YEAR = new Date().getFullYear()
 
 export function useOutlookAccounts(): { accounts: ConnectedAccountRow[]; calendars: ExternalCalendarRow[] } {
   const accounts = useLiveQuery(async () => (hasLocalDb() ? getLocalDb().accounts.toArray() : EMPTY), []) ?? EMPTY
@@ -39,6 +42,10 @@ export function useCalendarSources(workspaceName: string) {
     for (const row of externalRows) {
       const source = visibleById.get(row.external_calendar_id)
       if (source) externalEvents.push(externalToCalendarEvent(row, source))
+    }
+    const holidaySource = visible.find((s) => s.kind === 'holiday')
+    if (holidaySource) {
+      externalEvents.push(...holidayEvents(holidaySource, THIS_YEAR - 5, THIS_YEAR + 10))
     }
     const sourceById = new Map<string, CalendarSource>(sources.map((s) => [s.id, s]))
     return {

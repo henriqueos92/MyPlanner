@@ -1,19 +1,8 @@
 import { createElement } from 'react'
-import { BookOpen, Briefcase, Folder, Heart, Home, Star, Target, User, Users, type LucideIcon } from 'lucide-react'
+import { Folder } from 'lucide-react'
+import { WORKSPACE_ICON_SET } from './workspaceIcons'
 import { readableTextOn } from '@/lib/color'
 import { cn } from '@/lib/utils'
-
-const ICONS: Record<string, LucideIcon> = {
-  briefcase: Briefcase,
-  users: Users,
-  home: Home,
-  heart: Heart,
-  'book-open': BookOpen,
-  star: Star,
-  folder: Folder,
-  target: Target,
-  user: User,
-}
 
 export function WorkspaceIcon({ icon, color, className }: { icon: string; color: string; className?: string }) {
   return (
@@ -22,7 +11,7 @@ export function WorkspaceIcon({ icon, color, className }: { icon: string; color:
       style={{ backgroundColor: color, color: readableTextOn(color) }}
       aria-hidden
     >
-      {createElement(ICONS[icon] ?? Folder, { className: 'size-4' })}
+      {createElement(WORKSPACE_ICON_SET[icon]?.icon ?? Folder, { className: 'size-4' })}
     </span>
   )
 }

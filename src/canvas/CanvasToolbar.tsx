@@ -1,4 +1,4 @@
-import { Eraser, Hand, Highlighter, ImagePlus, Lasso, Maximize, Minus, PenLine, Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
+import { Crop, Eraser, Hand, Highlighter, ImagePlus, Lasso, Maximize, Minus, PenLine, Plus, Redo2, Trash2, Undo2 } from 'lucide-react'
 import { useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/select'
@@ -23,6 +23,9 @@ interface Props {
   canUndo: boolean
   canRedo: boolean
   selectionCount: number
+  /** Há exatamente uma imagem selecionada. */
+  canEditImage: boolean
+  onEditImage: () => void
   zoom: number
   penDetected: boolean
   fingerDraws: boolean
@@ -113,9 +116,14 @@ export function CanvasToolbar(p: Props) {
         </>
       )}
 
+      {p.canEditImage && (
+        <Button variant="ghost" size="sm" onClick={p.onEditImage}>
+          <Crop /> Ajustar imagem
+        </Button>
+      )}
       {p.selectionCount > 0 && (
         <Button variant="ghost" size="sm" onClick={p.onDeleteSelection}>
-          <Trash2 /> Apagar seleção
+          <Trash2 /> {p.canEditImage ? 'Excluir imagem' : 'Apagar seleção'}
         </Button>
       )}
 

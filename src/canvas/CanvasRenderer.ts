@@ -159,7 +159,7 @@ export function renderScene(ctx: CanvasRenderingContext2D, s: SceneInput): void 
     const off = s.dragging?.ids.has(img.id) ? s.dragging : null
     const x = img.x + (off?.dx ?? 0)
     const y = img.y + (off?.dy ?? 0)
-    if (el?.complete && el.naturalWidth) ctx.drawImage(el, x, y, img.w, img.h)
+    if (el?.complete && el.naturalWidth) drawCanvasImage(ctx, el, { ...img, x, y })
     else {
       ctx.fillStyle = '#EAE7DF'
       ctx.fillRect(x, y, img.w, img.h)
@@ -182,5 +182,29 @@ export function renderScene(ctx: CanvasRenderingContext2D, s: SceneInput): void 
       drawStroke(ctx, stroke, s.paths.get(stroke))
     }
   }
+  ctx.restore()
+}
+
+/** Desenha a imagem recortada e girada, preenchendo a caixa x/y/w/h (já girada). */
+export function drawCanvasImage(ctx: CanvasRenderingContext2D, el: CanvasImageSource & { naturalWidth: number; naturalHeight: number }, img: CanvasImage): void {
+  const crop = img.crop ?? { x: 0, y: 0, w: 1, h: 1 }
+  const rotation = (((img.rotation ?? 0) % 360) + 360) % 360
+  const sideways = rotation === 90 || rotation === 270
+  const dw = sideways ? img.h : img.w
+  const dh = sideways ? img.w : img.h
+  ctx.save()
+  ctx.translate(img.x + img.w / 2, img.y + img.h / 2)
+  if (rotation) ctx.rotate((rotation * Math.PI) / 180)
+  ctx.drawImage(
+    el,
+    crop.x * el.naturalWidth,
+    crop.y * el.naturalHeight,
+    crop.w * el.naturalWidth,
+    crop.h * el.naturalHeight,
+    -dw / 2,
+    -dh / 2,
+    dw,
+    dh,
+  )
   ctx.restore()
 }

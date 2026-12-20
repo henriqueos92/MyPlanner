@@ -5,6 +5,8 @@ import { notebookService, strokeFromRow } from '@/services/notebooks/notebookSer
 import { errorMessage } from '@/lib/utils'
 import { CanvasEngine, type EngineState } from './CanvasEngine'
 import { CanvasToolbar } from './CanvasToolbar'
+import { ImageEditDialog } from './ImageEditDialog'
+import { canvasImageFromItem } from './imageEdit'
 import { HIGHLIGHT_COLORS, INK_COLORS } from './palette'
 import type { EditorTool } from './types'
 
@@ -26,7 +28,8 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
   useEffect(() => {
     pageRef.current = page
   }, [page])
-  const [state, setState] = useState<EngineState>({ canUndo: false, canRedo: false, selectionCount: 0, zoom: 1, penDetected: false })
+  const [state, setState] = useState<EngineState>({ canUndo: false, canRedo: false, selectionCount: 0, zoom: 1, penDetected: false, selectedImageId: null })
+  const [editingImageId, setEditingImageId] = useState<string | null>(null)
   const [prefs, setPrefs] = useState(() => {
     try {
       return { tool: 'pen' as EditorTool, color: INK_COLORS[0], width: 3, fingerDraws: false, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') }
@@ -45,6 +48,9 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
         notebookService.applyCanvasCommand(p.workspace_id, p.id, cmd).catch((e) => toast.error(errorMessage(e)))
       },
       onStateChange: setState,
+      onRemoveImages: (ids) => {
+        for (const id of ids) notebookService.removeItem({ id }).catch((e) => toast.error(errorMessage(e)))
+      },
     })
     engineRef.current = engine
     return () => {
@@ -67,7 +73,7 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
   }, [canvasStrokes, page.id])
 
   useEffect(() => {
-    engineRef.current?.setImages(items.map((i) => ({ id: i.id, src: mediaUrls.get(i.id) ?? null, x: i.x, y: i.y, w: i.w, h: i.h })))
+    engineRef.current?.setImages(items.map((i) => canvasImageFromItem(i, mediaUrls.get(i.id) ?? null)))
   }, [items, mediaUrls, page.id])
 
   useEffect(() => {
@@ -117,6 +123,8 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
             : p.color,
     }))
 
+  const editingItem = editingImageId ? items.find((i) => i.id === editingImageId && !i.deleted_at) : undefined
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <CanvasToolbar
@@ -127,6 +135,8 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
         canUndo={state.canUndo}
         canRedo={state.canRedo}
         selectionCount={state.selectionCount}
+        canEditImage={!!state.selectedImageId}
+        onEditImage={() => setEditingImageId(state.selectedImageId)}
         zoom={state.zoom}
         penDetected={state.penDetected}
         fingerDraws={prefs.fingerDraws}
@@ -157,6 +167,21 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
         className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-surface-secondary select-none"
         style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
       />
+      {editingItem && (
+        <ImageEditDialog
+          item={editingItem}
+          src={mediaUrls.get(editingItem.id) ?? null}
+          page={{ width: page.width, height: page.height }}
+          onCancel={() => setEditingImageId(null)}
+          onSave={(edit) => {
+            setEditingImageId(null)
+            notebookService
+              .updateImage(editingItem.id, edit)
+              .then(() => toast.success('Imagem ajustada.'))
+              .catch((e) => toast.error(errorMessage(e)))
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -9,6 +9,8 @@ export interface EngineCallbacks {
   /** Comando confirmado (novo, desfeito ou refeito) para persistir. */
   onCommand: (command: CanvasCommand) => void
   onStateChange?: (state: EngineState) => void
+  /** Imagens excluídas pela seleção (fora do histórico de desfazer). */
+  onRemoveImages?: (ids: string[]) => void
 }
 
 export interface EngineState {
@@ -17,6 +19,8 @@ export interface EngineState {
   selectionCount: number
   zoom: number
   penDetected: boolean
+  /** Imagem selecionada sozinha (para editar: tamanho, recorte, giro). */
+  selectedImageId: string | null
 }
 
 const MIN_ZOOM = 0.25
@@ -124,6 +128,10 @@ export class CanvasEngine {
 
   setImages(images: CanvasImage[]): void {
     this.images = images
+    const ids = new Set(images.map((i) => i.id))
+    const before = this.selection.imageIds.size
+    for (const id of [...this.selection.imageIds]) if (!ids.has(id)) this.selection.imageIds.delete(id)
+    if (this.selection.imageIds.size !== before) this.emitState()
     for (const img of images) {
       if (!img.src) continue
       const existing = this.imageElements.get(img.id)
@@ -166,8 +174,14 @@ export class CanvasEngine {
 
   deleteSelection(): void {
     const strokes = [...this.selection.strokeIds].map((id) => this.strokes.get(id)).filter(Boolean) as CanvasStroke[]
+    const imageIds = [...this.selection.imageIds]
     this.clearSelection()
     if (strokes.length) this.commit({ type: 'remove', strokes })
+    if (imageIds.length) {
+      this.images = this.images.filter((i) => !imageIds.includes(i.id))
+      this.callbacks.onRemoveImages?.(imageIds)
+      this.invalidate()
+    }
   }
 
   clearSelection(): void {
@@ -553,6 +567,8 @@ export class CanvasEngine {
       selectionCount: this.selection.strokeIds.size + this.selection.imageIds.size,
       zoom: this.camera.scale,
       penDetected: this.penDetected,
+      selectedImageId:
+        this.selection.imageIds.size === 1 && this.selection.strokeIds.size === 0 ? [...this.selection.imageIds][0] : null,
     })
   }
 }

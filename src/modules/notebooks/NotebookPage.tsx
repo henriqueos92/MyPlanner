@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Copy, FilePlus2, MoreVertical, Pencil, PenLine, Trash2, Type } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Copy, FilePlus2, MoreVertical, Pencil, PenLine, TextCursorInput, Trash2, Type } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -6,6 +6,8 @@ import { CanvasEditor } from '@/canvas/CanvasEditor'
 import { PageTextSheet } from '@/canvas/PageTextSheet'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Segmented } from '@/components/ui/segmented'
 import { EmptyState, FullPageSpinner } from '@/components/ui/states'
@@ -33,6 +35,7 @@ export function NotebookPage() {
   const [editing, setEditing] = useState(false)
   const [confirm, setConfirm] = useState<{ kind: 'page'; page: NotebookPageRow } | { kind: 'notebook' } | null>(null)
   const [pagesOpen, setPagesOpen] = useState(false)
+  const [renaming, setRenaming] = useState<{ page: NotebookPageRow; value: string } | null>(null)
 
   const pageId = params.get('pagina')
   const current = useMemo(() => pages?.find((p) => p.id === pageId) ?? pages?.[0], [pages, pageId])
@@ -90,6 +93,9 @@ export function NotebookPage() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setRenaming({ page: p, value: p.title })}>
+                  <TextCursorInput /> Renomear
+                </DropdownMenuItem>
                 <DropdownMenuItem disabled={i === 0} onSelect={() => run(notebookService.movePage(pages!, p.id, -1))}>
                   <ArrowUp /> Mover para cima
                 </DropdownMenuItem>
@@ -188,6 +194,40 @@ export function NotebookPage() {
           <FullPageSpinner />
         )}
       </div>
+
+      {renaming && (
+        <Dialog open onOpenChange={(o) => !o && setRenaming(null)}>
+          <DialogContent title="Renomear página" description="O nome aparece na lista de páginas e na busca.">
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const title = renaming.value.trim()
+                void notebookService
+                  .updatePage(renaming.page.id, { title })
+                  .then(() => toast.success('Página renomeada.'))
+                  .catch((err) => toast.error(errorMessage(err)))
+                setRenaming(null)
+              }}
+            >
+              <Input
+                autoFocus
+                aria-label="Nome da página"
+                placeholder="Nome da página"
+                maxLength={200}
+                value={renaming.value}
+                onChange={(e) => setRenaming({ ...renaming, value: e.target.value })}
+              />
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => setRenaming(null)}>
+                  Cancelar
+                </Button>
+                <Button type="submit">Salvar</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
 
       {editing && (
         <NotebookFormDialog

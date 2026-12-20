@@ -28,6 +28,10 @@ export interface CanvasImage {
   y: number
   w: number
   h: number
+  /** Giro em graus (0, 90, 180, 270). */
+  rotation?: number
+  /** Recorte na imagem original, em frações (0–1). Ausente = imagem inteira. */
+  crop?: { x: number; y: number; w: number; h: number }
 }
 
 export interface Rect {

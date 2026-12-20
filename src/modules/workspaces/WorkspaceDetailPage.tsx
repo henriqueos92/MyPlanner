@@ -330,10 +330,10 @@ export function WorkspaceDetailPage() {
         lockType={isPersonal}
         initial={{
           name: workspace.name,
-          description: workspace.description,
+          description: workspace.description ?? '',
           type: isPersonal ? 'professional' : (workspace.type as 'professional' | 'shared'),
           color: workspace.color,
-          icon: workspace.icon as never,
+          icon: workspace.icon || 'folder',
         }}
         onSubmit={async (values) => {
           const { type, ...rest } = values
