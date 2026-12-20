@@ -1,12 +1,12 @@
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, Copy, FilePlus2, MoreVertical, Pencil, PenLine, Trash2, Type } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { CanvasEditor } from '@/canvas/CanvasEditor'
+import { PageTextSheet } from '@/canvas/PageTextSheet'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Input, Textarea } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { EmptyState, FullPageSpinner } from '@/components/ui/states'
 import { useCategories } from '@/hooks/usePlannerData'
@@ -19,56 +19,6 @@ import { useMediaUrls, useNotebookPages, useNotebooks, usePageItems, usePageStro
 import { NotebookFormDialog } from './NotebookFormDialog'
 
 type Mode = 'write' | 'text'
-
-/** Texto digitado da página com salvamento automático (debounce). */
-function PageText({ page, readOnly }: { page: NotebookPageRow; readOnly: boolean }) {
-  const [title, setTitle] = useState(page.title)
-  const [body, setBody] = useState(page.body)
-  const timer = useRef<number | undefined>(undefined)
-  const pending = useRef<{ title?: string; body?: string }>({})
-
-  const flush = () => {
-    window.clearTimeout(timer.current)
-    const patch = pending.current
-    pending.current = {}
-    if (Object.keys(patch).length) void notebookService.updatePage(page.id, patch).catch((e) => toast.error(errorMessage(e)))
-  }
-  const queue = (patch: { title?: string; body?: string }) => {
-    pending.current = { ...pending.current, ...patch }
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(flush, 600)
-  }
-  // Salva ao trocar de página/sair.
-  useEffect(() => () => flush(), []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:p-6">
-      <Input
-        aria-label="Título da página"
-        placeholder="Título da página"
-        value={title}
-        readOnly={readOnly}
-        maxLength={200}
-        onChange={(e) => {
-          setTitle(e.target.value)
-          queue({ title: e.target.value })
-        }}
-        className="h-12 border-0 px-0 text-xl font-semibold focus-visible:ring-0"
-      />
-      <Textarea
-        aria-label="Anotações da página"
-        placeholder={readOnly ? '' : 'Digite suas anotações…'}
-        value={body}
-        readOnly={readOnly}
-        onChange={(e) => {
-          setBody(e.target.value)
-          queue({ body: e.target.value })
-        }}
-        className="min-h-0 flex-1 resize-none border-0 px-0 text-base leading-relaxed focus-visible:ring-0"
-      />
-    </div>
-  )
-}
 
 export function NotebookPage() {
   const { id = '' } = useParams()
@@ -225,13 +175,13 @@ export function NotebookPage() {
             {mode === 'write' ? (
               <CanvasEditor key={current.id} page={current} strokes={strokes} items={items} mediaUrls={mediaUrls} readOnly={!canEdit} />
             ) : (
-              <PageText key={current.id} page={current} readOnly={!canEdit} />
+              <PageTextSheet key={current.id} page={current} strokes={strokes} items={items} mediaUrls={mediaUrls} readOnly={!canEdit} />
             )}
             <p className="mt-2 flex items-center gap-1.5 text-xs text-fg-muted">
               {mode === 'write' ? <PenLine className="size-3.5" aria-hidden /> : <Type className="size-3.5" aria-hidden />}
               {mode === 'write'
                 ? 'Apple Pencil escreve; com a caneta detectada, os dedos apenas movem e ampliam a página.'
-                : 'As anotações digitadas são salvas automaticamente e entram na busca.'}
+                : 'O texto digitado assenta nas pautas da folha, é salvo automaticamente e entra na busca.'}
             </p>
           </section>
         ) : (

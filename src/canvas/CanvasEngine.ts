@@ -1,3 +1,4 @@
+import { loadPageFont, type SceneText } from './pageText'
 import { CanvasHistory } from './CanvasHistory'
 import { drawStroke, PathCache, renderScene, strokeOutline } from './CanvasRenderer'
 import { rectContains, strokeBounds, strokeInLasso, unionRects } from './geometry'
@@ -48,6 +49,7 @@ export class CanvasEngine {
   private images: CanvasImage[] = []
   private imageElements = new Map<string, HTMLImageElement>()
   private page = { width: 1000, height: 1414, background: 'lined' as PageBackground }
+  private text: SceneText | undefined
   private camera: Camera = { scale: 1, x: 0, y: 0 }
   private cssWidth = 0
   private cssHeight = 0
@@ -103,6 +105,13 @@ export class CanvasEngine {
     if (sizeChanged) this.fitted = false
     this.fitIfNeeded()
     this.invalidate()
+  }
+
+  /** Texto digitado da página, desenhado sob a tinta (some quando vazio). */
+  setText(text: SceneText | undefined): void {
+    this.text = text
+    this.invalidate()
+    if (text?.body.trim()) void loadPageFont(text.font).then(() => this.invalidate())
   }
 
   /** Atualiza traços vindos do banco local (não mexe no histórico). */
@@ -491,6 +500,7 @@ export class CanvasEngine {
           cssHeight: this.cssHeight,
           dpr,
           paths: this.paths,
+          text: this.text,
           dragging:
             g?.kind === 'drag-selection'
               ? { ids: new Set([...this.selection.strokeIds, ...this.selection.imageIds]), dx: g.dx, dy: g.dy }

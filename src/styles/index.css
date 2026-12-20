@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+/* Fontes do texto digitado nos cadernos (empacotadas: funcionam offline). */
+@import '@fontsource/caveat/latin-400.css';
+@import '@fontsource/dancing-script/latin-400.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

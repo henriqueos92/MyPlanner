@@ -222,6 +222,8 @@ export type NotebookPageRow = Audit & {
   sort_order: number
   /** Data da página do dia (só no Diário). */
   page_date: string | null
+  /** Fonte do texto digitado na folha (alinhado às pautas). */
+  text_font: 'hand' | 'script' | 'sans' | 'serif'
 }
 
 export type NotebookStrokeRow = Audit & {

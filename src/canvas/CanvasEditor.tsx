@@ -57,6 +57,10 @@ export function CanvasEditor({ page, strokes, items, mediaUrls, readOnly }: Prop
     engineRef.current?.setPage({ width: page.width, height: page.height, background: page.background })
   }, [page.id, page.width, page.height, page.background])
 
+  useEffect(() => {
+    engineRef.current?.setText({ body: page.body, font: page.text_font ?? 'hand' })
+  }, [page.id, page.body, page.text_font])
+
   const canvasStrokes = useMemo(() => strokes.map(strokeFromRow), [strokes])
   useEffect(() => {
     engineRef.current?.setStrokes(canvasStrokes)

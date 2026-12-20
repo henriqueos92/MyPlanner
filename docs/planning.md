@@ -72,3 +72,12 @@ Limitação: os relatórios são do workspace ativo. As horas do Outlook somam t
 - **Página do dia**: na visão Dia, abre (ou cria) a página daquela data no caderno **Diário** do workspace —
   escrita à mão com Apple Pencil, texto e imagens. Um Diário por workspace e uma página por dia (índices únicos);
   ids estáveis evitam duplicar quando dois aparelhos criam a mesma página offline.
+
+## Texto digitado na folha do caderno
+No caderno, o modo **Texto** mostra a própria folha (pautas, margem, tinta e imagens) com uma área de
+digitação por cima: cada linha ocupa exatamente o espaço entre duas pautas (32 px lógicos), começando
+depois da margem. Fontes: **Manuscrita** (Caveat, padrão), **Cursiva** (Dancing Script), **Arial** e
+**Serifada** (Georgia); as duas primeiras vêm empacotadas no app e funcionam offline. A fonte é salva por
+página em `notebook_pages.text_font` e sincroniza entre aparelhos. No modo **Escrita**, o mesmo texto é
+desenhado no canvas sob a tinta (`src/canvas/pageText.ts`), então caneta e teclado convivem na folha.
+Limitação: o texto ocupa um bloco único a partir do topo; não é possível posicioná-lo livremente na folha.
