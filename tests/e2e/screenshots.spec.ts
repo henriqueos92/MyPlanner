@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { test } from './fixtures/test.ts'
 import { createMockState, installMockBackend, seedOutlook, signInMock, type MockState } from './fixtures/mockBackend.ts'
 
 /**

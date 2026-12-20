@@ -17,6 +17,7 @@ interface Device {
 async function device(browser: Browser, info: TestInfo, state: MockState): Promise<Device> {
   const { baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, serviceWorkers } = info.project.use
   const context = await browser.newContext({ baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, serviceWorkers })
+  await context.addInitScript(() => sessionStorage.setItem('my-planner-cover-opened', '1'))
   const page = await context.newPage()
   const d: Device = { context, page, offline: false }
   await installMockBackend(page, state, { isOffline: () => d.offline })

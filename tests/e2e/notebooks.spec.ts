@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures/test.ts'
 import sharp from 'sharp'
 import { createMockState, installMockBackend, signInMock, type MockState } from './fixtures/mockBackend.ts'
 

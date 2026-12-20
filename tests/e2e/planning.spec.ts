@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test.ts'
 import { createMockState, installMockBackend, signInMock, type MockState } from './fixtures/mockBackend.ts'
 
 /** Fase 7 com backend SIMULADO: projetos, metas, hábitos e cor principal. */
@@ -92,14 +92,14 @@ test('hábito: marcar e desmarcar o dia reaproveita o mesmo registro', async ({ 
   await expect(page.getByRole('heading', { name: 'Caminhar' })).toBeVisible()
 })
 
-test('cor principal é aplicada, salva e mantida ao recarregar', async ({ page }) => {
+test('tema é aplicado, salvo e mantido ao recarregar', async ({ page }) => {
   await page.goto('/configuracoes')
-  await page.getByRole('radio', { name: 'Lavanda' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-accent', 'lavender')
-  await expect.poll(() => state.tables.planner_settings[0].accent).toBe('lavender')
+  await page.getByRole('radio', { name: /Noite/ }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'noite')
+  await expect.poll(() => state.tables.planner_settings[0].accent).toBe('noite')
   await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-accent', 'lavender')
-  await expect(page.getByRole('radio', { name: 'Lavanda' })).toHaveAttribute('aria-checked', 'true')
-  await page.getByRole('radio', { name: 'Sálvia' }).click()
-  await expect(page.locator('html')).not.toHaveAttribute('data-accent', /./)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'noite')
+  await expect(page.getByRole('radio', { name: /Noite/ })).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('radio', { name: /Terracota/ }).click()
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./)
 })

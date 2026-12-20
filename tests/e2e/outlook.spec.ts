@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures/test.ts'
 import { createMockState, installMockBackend, seedOutlook, signInMock, type MockState } from './fixtures/mockBackend.ts'
 
 /** Etapa 4 com backend SIMULADO: contas Outlook, filtros de origem, escrita e desconexão. */

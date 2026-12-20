@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test.ts'
 import { createMockState, installMockBackend, signInMock, type MockState } from './fixtures/mockBackend.ts'
 
 /** Relatórios com backend SIMULADO: números saem dos dados locais. */

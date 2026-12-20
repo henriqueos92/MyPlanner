@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures/test.ts'
 import sharp from 'sharp'
 
 /**
@@ -47,7 +47,9 @@ test('dados criados em um aparelho chegam a outro pelo servidor', async ({ brows
   const email = `sync-${Date.now()}@test.local`
 
   // ---------------- aparelho A
-  const a = await (await browser.newContext()).newPage()
+  const ctxA = await browser.newContext()
+  await ctxA.addInitScript(() => sessionStorage.setItem('my-planner-cover-opened', '1'))
+  const a = await ctxA.newPage()
   await a.goto('/cadastro')
   await a.getByLabel('Nome').fill('Carla Sync')
   await a.getByLabel('E-mail').fill(email)
@@ -126,7 +128,9 @@ test('dados criados em um aparelho chegam a outro pelo servidor', async ({ brows
   await expect.poll(() => Number(sql(`select count(*) from storage.objects where bucket_id = 'notebook-media' and name = '${path}'`))).toBe(1)
 
   // ---------------- aparelho B (navegador limpo)
-  const b = await (await browser.newContext()).newPage()
+  const ctxB = await browser.newContext()
+  await ctxB.addInitScript(() => sessionStorage.setItem('my-planner-cover-opened', '1'))
+  const b = await ctxB.newPage()
   await b.goto('/entrar')
   await b.getByLabel('E-mail').fill(email)
   await b.getByLabel('Senha').fill(password)

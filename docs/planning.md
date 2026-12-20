@@ -25,11 +25,17 @@ Tela **Projetos e metas** (`/projetos`), com três abas: Projetos, Metas e Hábi
   semanas com a meta atingida. Também mostra a taxa de cumprimento dos últimos 30 dias.
 - Arquivar pausa o hábito sem perder o histórico.
 
-## Cor principal
-Configurações → Aparência → **Cor principal**: Terracota (padrão), Sálvia, Azul névoa, Lavanda, Areia e Rosé.
-Cada cor tem uma versão clara e uma escura, conferidas para WCAG AA (texto sobre a cor e a cor como texto sobre
+## Tema e capa da agenda
+Configurações → Aparência → **Tema**: Terracota (padrão), Aurora, Bordô, Rosé e Noite. Cada tema tem uma capa
+(`public/covers/<tema>.webp`, com miniatura `-thumb`) e uma paleta clara e outra escura (`[data-theme]` em
+`styles/index.css`). As cores de cada tema têm versão clara e escura, conferidas para WCAG AA (texto sobre a cor e a cor como texto sobre
 as superfícies). O axe roda em todas elas no E2E. A escolha é salva no dispositivo, aplicada antes da primeira
-pintura (`theme-init.js`) e sincronizada em `planner_settings.accent`.
+pintura (`theme-init.js`) e sincronizada em `planner_settings.accent` (temas antigos viram Terracota).
+
+**Capa ao abrir:** ao abrir o app (uma vez por sessão da aba), a capa do tema aparece em tela cheia; tocar
+(ou Enter) abre o planner com a capa girando pela lombada. Com "reduzir movimento" ela só some. Pode ser
+desligada em Aparência → "Mostrar a capa ao abrir" (guardado no dispositivo). As capas entram no cache
+offline do PWA e a do tema atual é pré-carregada por `theme-init.js`.
 
 ## Banco
 Migration `20261219090000_projects_goals_habits.sql`: tabelas `planner_projects`, `planner_goals`,
@@ -57,7 +63,7 @@ Limitação: os relatórios são do workspace ativo. As horas do Outlook somam t
 
 ## Layout de planner (iPad)
 
-- Identidade **papel creme e terracota** (padrão). O verde antigo continua em Configurações → Cor principal ("Sálvia").
+- Identidade **papel creme e terracota** (padrão), com outros 4 temas de capa em Configurações → Tema.
   A migration `20261220090000_planner_identity` troca o padrão `sage` (que ninguém escolheu) por `terracotta`.
 - **Ícones das seções no topo** (iPad/desktop) e **abas à direita** — anos (anterior/atual/próximo) e JAN–DEZ em
   pastéis — fixas em retrato e paisagem. As abas abrem `/agenda?visao=month&data=AAAA-MM-01` (ou `visao=year`).

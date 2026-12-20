@@ -18,7 +18,8 @@ import { profileSchema, type ProfileValues } from '@/schemas/workspace'
 import { authService } from '@/services/auth/authService'
 import { assertTimezone, profileService } from '@/services/profile/profileService'
 import { useAuthStore } from '@/stores/authStore'
-import { ACCENTS, type Accent, resolveTheme, useThemeStore } from '@/stores/themeStore'
+import { Switch } from '@/components/ui/switch'
+import { ACCENTS, type Accent, coverUrl, useThemeStore } from '@/stores/themeStore'
 import { cn, errorMessage } from '@/lib/utils'
 import { SyncIssues } from './SyncIssues'
 import { SyncPanel } from './SyncPanel'
@@ -40,7 +41,7 @@ export function SettingsPage() {
   const navigate = useNavigate()
   const userId = useAuthStore((s) => s.user!.id)
   const email = useAuthStore((s) => s.user!.email)
-  const { preference, setPreference, accent, setAccent } = useThemeStore()
+  const { preference, setPreference, accent, setAccent, showCover, setShowCover } = useThemeStore()
   const [loaded, setLoaded] = useState(false)
   const [confirm, setConfirm] = useState<'wipe' | 'delete' | null>(null)
 
@@ -68,7 +69,7 @@ export function SettingsPage() {
 
   function changeAccent(value: Accent) {
     setAccent(value)
-    profileService.setAccent(userId, value).catch(() => toast.message('Cor salva neste dispositivo. Será sincronizada quando houver conexão.'))
+    profileService.setAccent(userId, value).catch(() => toast.message('Tema salvo neste dispositivo. Será sincronizado quando houver conexão.'))
   }
 
   function changeTheme(theme: ThemePreference) {
@@ -126,7 +127,7 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Aparência</CardTitle>
-          <CardDescription>Calm &amp; Neutral · Sage Edition</CardDescription>
+          <CardDescription>Claro ou escuro, e o tema da sua agenda</CardDescription>
         </CardHeader>
         <CardContent>
           <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-2 md:max-w-md">
@@ -147,32 +148,48 @@ export function SettingsPage() {
               </button>
             ))}
           </div>
-          <h3 className="mb-2 mt-6 text-sm font-medium" id="accent-label">
-            Cor principal
+          <h3 className="mb-1 mt-6 text-sm font-medium" id="accent-label">
+            Tema
           </h3>
-          <div role="radiogroup" aria-labelledby="accent-label" className="grid grid-cols-3 gap-2 sm:grid-cols-6 md:max-w-xl">
+          <p className="mb-3 text-xs text-fg-muted">Muda a capa da agenda e as cores do planner.</p>
+          <div role="radiogroup" aria-labelledby="accent-label" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {ACCENTS.map((a) => {
-              const swatch = resolveTheme(preference) === 'dark' ? a.dark : a.light
+              const selected = accent === a.value
               return (
                 <button
                   key={a.value}
                   type="button"
                   role="radio"
-                  aria-checked={accent === a.value}
+                  aria-checked={selected}
                   onClick={() => changeAccent(a.value)}
                   className={cn(
-                    'flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border border-border text-xs font-medium transition-colors hover:bg-surface-secondary',
-                    accent === a.value && 'border-primary bg-primary-soft/20',
+                    'group flex flex-col gap-2 rounded-lg border-2 border-transparent p-1.5 text-left transition-colors hover:bg-surface-secondary',
+                    selected && 'border-primary bg-primary-soft/20',
                   )}
                 >
-                  <span className="flex size-7 items-center justify-center rounded-full" style={{ backgroundColor: swatch }} aria-hidden>
-                    {accent === a.value && <Check className="size-4 text-primary-foreground" />}
+                  <span className="relative block aspect-[3/4] overflow-hidden rounded-md shadow-soft">
+                    <img src={coverUrl(a.value, true)} alt="" loading="lazy" className="size-full object-cover" />
+                    {selected && (
+                      <span className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft">
+                        <Check className="size-4" aria-hidden />
+                      </span>
+                    )}
                   </span>
-                  {a.label}
+                  <span className="px-1">
+                    <span className="block text-sm font-medium">{a.label}</span>
+                    <span className="block text-xs text-fg-muted">{a.description}</span>
+                  </span>
                 </button>
               )
             })}
           </div>
+          <label className="mt-5 flex items-start justify-between gap-4 rounded-md bg-surface-secondary p-3 text-sm md:max-w-xl">
+            <span>
+              <span className="block font-medium">Mostrar a capa ao abrir</span>
+              <span className="block text-xs text-fg-muted">Ao abrir o app, a capa do tema aparece; toque nela para abrir o planner.</span>
+            </span>
+            <Switch checked={showCover} onCheckedChange={setShowCover} aria-label="Mostrar a capa ao abrir" />
+          </label>
         </CardContent>
       </Card>
 

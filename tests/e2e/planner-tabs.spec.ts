@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures/test.ts'
 import { createMockState, installMockBackend, signInMock, type MockState } from './fixtures/mockBackend.ts'
 
 /** Layout de planner: abas de ano/mês à direita e página do dia (backend simulado). */

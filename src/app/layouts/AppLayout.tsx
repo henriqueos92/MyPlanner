@@ -5,6 +5,7 @@ import { MobileNav } from '@/components/navigation/MobileNav'
 import { PlannerTabs } from '@/components/navigation/PlannerTabs'
 import { TopBar } from '@/components/navigation/TopBar'
 import { OfflineBanner } from '@/components/shared/OfflineBanner'
+import { PlannerCover } from '@/components/shared/PlannerCover'
 import { Button } from '@/components/ui/button'
 import { EmptyState, FullPageSpinner } from '@/components/ui/states'
 import { useAuthStore } from '@/stores/authStore'
@@ -43,6 +44,7 @@ export function AppLayout() {
         <PlannerTabs />
       </div>
       <MobileNav />
+      <PlannerCover />
     </div>
   )
 }

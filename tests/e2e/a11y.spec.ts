@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures/test.ts'
 import { createMockState, installMockBackend, seedOutlook, signInMock } from './fixtures/mockBackend.ts'
 
 /**
@@ -107,9 +107,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await visit('/workspaces', () => page.getByRole('heading', { name: 'Workspaces' }).waitFor())
     await visit('/configuracoes', () => page.getByRole('heading', { name: 'Configurações' }).waitFor())
     // Cada cor principal precisa manter o contraste.
-    for (const accent of ['Azul névoa', 'Lavanda', 'Terracota', 'Areia', 'Rosé', 'Sálvia']) {
-      await page.getByRole('radio', { name: accent }).click()
-      found.push(...(await audit(page, `configurações · cor ${accent}`)))
+    for (const accent of ['Aurora', 'Bordô', 'Rosé', 'Noite', 'Terracota']) {
+      await page.getByRole('radio', { name: new RegExp(`^${accent}`) }).click()
+      found.push(...(await audit(page, `configurações · tema ${accent}`)))
     }
     await visit('/configuracoes/contas', () => page.getByRole('region', { name: 'Conta Empresa' }).waitFor())
     expect(found).toEqual([])

@@ -66,7 +66,7 @@ export function createMockState(): MockState {
       ],
       workspace_members: [{ workspace_id: wsId, user_id: user.id, role: 'owner', invited_by: null, created_at: now, updated_at: now, version: 1 }],
       profiles: [{ id: user.id, email: user.email, full_name: user.name, avatar_url: null, timezone: 'America/Sao_Paulo', locale: 'pt-BR', created_at: now, updated_at: now, version: 1 }],
-      planner_settings: [{ user_id: user.id, theme: 'system', accent: 'sage', active_workspace_id: wsId, week_starts_on: 0, preferences: {}, created_at: now, updated_at: now, version: 1 }],
+      planner_settings: [{ user_id: user.id, theme: 'system', accent: 'terracotta', active_workspace_id: wsId, week_starts_on: 0, preferences: {}, created_at: now, updated_at: now, version: 1 }],
       planner_categories: [],
       planner_events: [],
       planner_tasks: [],

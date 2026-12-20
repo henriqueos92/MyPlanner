@@ -1,10 +1,12 @@
 -- =============================================================================
 -- My Planner — Nova identidade (papel creme e terracota).
--- 'sage' era o padrão anterior; quem nunca escolheu passa para a terracota.
--- O verde continua disponível como 'olive' (Sálvia).
+-- planner_settings.accent passa a guardar o TEMA (capa + paleta): terracotta,
+-- aurora, bordo, rose ou noite. Valores antigos (sage, mist, lavender, sand...)
+-- vão para a terracota.
 -- =============================================================================
 alter table public.planner_settings alter column accent set default 'terracotta';
-update public.planner_settings set accent = 'terracotta' where accent = 'sage';
+update public.planner_settings set accent = 'terracotta'
+  where accent not in ('terracotta', 'aurora', 'bordo', 'rose', 'noite');
 
 -- =============================================================================
 -- Página do dia: cada workspace tem um caderno "Diário" (kind = 'journal') com
